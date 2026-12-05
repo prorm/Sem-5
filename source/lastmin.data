@@ -1,0 +1,633 @@
+# LAST-MINUTE SHEETS · most-asked questions + by-heart model answers (Units 3–5)
+# SUBJECT|code|tagline   RULE|text   STRIP|label|text   Q|stars|seen-in|unit|marks|question
+# Inside a Q: L|bullet  FLOW|A > B > C  CODE|label|lang ... ENDCODE  TH|..  TR|..  F|tex|fallback  TIP|memory hook
+# Inline: **keyword**  `code`
+
+SUBJECT|CI51|Spark core, SQL, streaming and MLlib — the 12 answers that cover almost every CIE II part.
+RULE|Pick the 2 questions whose Unit 4 + Unit 5 parts you can draw. Each 5M part ≈ 8 minutes.
+RULE|Every 5M answer = definition (1M) + labelled diagram (1M) + 3 points (3M). Draw first, write around it.
+RULE|For SQL / code: write SparkSession, read, createOrReplaceTempView first — that line is a mark.
+STRIP|Lazy|Transformations record lineage; an **action** (count, collect, save) runs the job.
+STRIP|Stages|Cut only at **wide/shuffle** ops: reduceByKey, groupByKey, join, repartition.
+STRIP|Persist|cache() = persist(MEMORY_ONLY); persist(level) chooses; checkpoint() cuts lineage.
+STRIP|Shared|Broadcast: read-only driver → executors. Accumulator: add-only, driver reads.
+STRIP|DStream|Sequence of RDDs, one per batch interval; window & slide = multiples of batch.
+STRIP|Modes|Append = new final rows · Update = changed rows · Complete = whole table.
+STRIP|ML|Transformer.transform(df) → df · Estimator.fit(df) → Model · Pipeline is an Estimator.
+STRIP|RMSE|√(Σ(y − ŷ)² / n) — lower is better; exam score → regression.
+
+Q|★★★|Dec 2025 CIE Q3a · Jan 2026 SEE Q6a · 2024 CIE II|U3|5M|Show how Spark builds a DAG from RDD transformations and executes it when an action is called (lazy evaluation).
+L|**Lazy evaluation:** transformations only record **lineage**; nothing runs until an **action**.
+L|Each transformation creates a new **immutable RDD** → chain forms a **DAG**.
+L|Action → **DAGScheduler** makes a job, cuts **stages at shuffle** boundaries; narrow ops are **pipelined**.
+L|**TaskScheduler** sends **one task per partition**; Stage 2 starts after Stage 1's shuffle write.
+L|Benefit: whole-chain optimization + **fault tolerance** (lost partition recomputed from lineage).
+FLOW|textFile > filter > map ‖ SHUFFLE ‖ reduceByKey > collect()
+TIP|"Transformations write the recipe, actions cook it."
+
+Q|★★★|Dec 2025 CIE Q1a · Jan 2026 SEE Q6b|U3|5M|Compare cache() with persist() and describe the storage levels.
+L|Without persistence Spark **recomputes** an RDD for every action — iterative ML pays it 10×.
+L|`cache()` = **persist(MEMORY_ONLY)** (DataFrame cache = MEMORY_AND_DISK); stored on **first action**.
+L|`persist(StorageLevel.X)` **chooses** the level; `unpersist()` frees it; lost blocks recomputed from lineage.
+TH|Level|Keeps data|Trade-off
+TR|MEMORY_ONLY|RAM, objects|fastest; overflow recomputed
+TR|MEMORY_AND_DISK|RAM + spill to disk|safe for big data
+TR|*_SER|serialized bytes|less RAM, more CPU
+TR|DISK_ONLY|disk|slowest, least RAM
+TR|*_2|2 replicas|fast recovery, 2× space
+
+Q|★★★|Dec 2025 CIE Q2a · Jan 2026 SEE Q5a · 2024 CIE II Q1 (8M)|U3|5M|Explain Spark shared variables (broadcast and accumulator) with an example.
+L|**Broadcast:** `sc.broadcast(v)` — **read-only**, shipped **once per executor**; tasks read `b.value`. e.g. country-code lookup, map-side join.
+L|**Accumulator:** `sc.accumulator(0)` — tasks only **add**; **only the driver reads** `acc.value`. e.g. count malformed records.
+L|Performance: broadcast cuts network traffic; accumulators give cheap distributed counters.
+L|Trap: update accumulators inside **actions** (foreach) for exactly-once counts.
+CODE|shared.py|python
+codes = sc.broadcast({"IN": "India"}); bad = sc.accumulator(0)
+def f(c):
+    if c not in codes.value: bad.add(1)
+sc.parallelize(["IN", "XX"]).foreach(f); print(bad.value)   # 1
+ENDCODE
+
+Q|★★★|Jan 2026 SEE Q5b · 2024 CIE II Q2 · 2025 Backlog|U3|5–10M|What are pair RDDs? Describe four transformations and actions.
+L|Pair RDD = RDD of **(key, value)** tuples → key-based aggregation, grouping, joins.
+L|`reduceByKey(+)` → [("a",5),("b",7)] with **map-side combine** · `groupByKey()` → ("a",[2,3]) (ships every value).
+L|`mapValues(f)` keeps keys + partitioner · `join(other)` → ("a",(2,"Arts")) · `sortByKey()`.
+L|Actions: `countByKey()` → {a:2,b:1} · `lookup("a")` → [2,3] · `collectAsMap()`.
+TIP|Input for every example: [("a",2),("b",7),("a",3)].
+
+Q|★★★|Dec 2025 CIE Q2b · 2024 CIE II · 2025 Backlog · Feb 2024 SEE|U4|5–8M|Write Spark SQL queries on an employee table (counts, max salary per dept, filters, averages).
+CODE|employee_sql.py|python
+spark = SparkSession.builder.appName("Emp").getOrCreate()
+emp = spark.read.csv("employee.csv", header=True, inferSchema=True)
+emp.createOrReplaceTempView("employee")
+spark.sql("SELECT dept, COUNT(*) FROM employee GROUP BY dept").show()
+spark.sql("SELECT dept, MAX(salary) FROM employee GROUP BY dept").show()
+spark.sql("SELECT * FROM employee WHERE age < 30").show()
+spark.sql("SELECT dept, AVG(age) FROM employee GROUP BY dept").show()
+spark.sql("SELECT * FROM employee WHERE dept = 'IT'").show()
+ENDCODE
+L|Two tables → `JOIN d ON e.DepartmentID = d.DepartmentID`; "no employees" → `LEFT JOIN … WHERE e.id IS NULL`.
+L|Top earner *name* per dept → `RANK() OVER (PARTITION BY dept ORDER BY salary DESC)`.
+
+Q|★★★|Jan 2026 SEE Q7a–b · July 2024 SEE · Feb 2024 SEE|U4|5–10M|Spark SQL architecture: SparkSession, DataFrames, Datasets, tables and Parquet.
+L|**SparkSession** = single entry point (SQL, read/write, `enableHiveSupport()` → Hive metastore).
+L|**DataFrame** = distributed Rows + named columns + **schema**; **Dataset** = type-safe (Scala/Java); **view/table** = name in the catalog.
+L|**Catalyst:** unresolved plan → analysis (catalog) → logical optimization (**predicate pushdown, column pruning**) → physical plan (cost) → **Tungsten** code-gen → RDDs.
+L|**Parquet:** columnar, compressed, schema stored, reads only needed columns.
+FLOW|SQL / DataFrame > Catalyst > Physical plan > Tungsten > RDD tasks
+
+Q|★★★|Dec 2025 CIE Q1b · Jan 2026 SEE Q8a · Feb 2025 · 2024 CIE II|U4|5–10M|Draw and explain Spark Streaming architecture and workflow (+ checkpointing).
+FLOW|Sources (Kafka, Flume, socket) > Receivers > Batches = RDDs (every 5 s) > Spark engine > Sinks (HDFS, DB, dashboard)
+L|**Micro-batch:** input split every **batch interval**; each batch is an **RDD**; the sequence = **DStream**.
+L|`StreamingContext(sc, 5)` sets the interval; receivers store **replicated blocks**.
+L|Ops: map, reduceByKey, **window** (reduceByKeyAndWindow), **stateful** (updateStateByKey).
+L|Output: pprint, saveAsTextFiles, foreachRDD. `ssc.start()`.
+L|**Checkpointing:** metadata (driver recovery) + data (state, cuts lineage); `ssc.checkpoint(dir)`, `getOrCreate`; WAL prevents receiver data loss.
+
+Q|★★★|Dec 2025 CIE Q3b · Jan 2026 SEE Q8b · Feb 2025 · 2024 CIE II|U4|5M|Describe Structured Streaming output modes and output sinks.
+L|Stream = **unbounded input table**; query → **result table** updated each **trigger**.
+L|**Append** (default): only new final rows · **Update:** only changed rows · **Complete:** whole result table (aggregations only).
+TH|Sink|Modes|Use
+TR|File (parquet/csv)|Append|durable output
+TR|Kafka|All|send to topic
+TR|foreach / foreachBatch|All|custom DB writes
+TR|Console / Memory|debug|testing
+L|Recovery: `checkpointLocation` + replayable source → **exactly-once**. Late data → `withWatermark("time","10 minutes")`.
+
+Q|★★★|Dec 2025 CIE Q2c · Jan 2026 SEE Q9a–c, Q10c|U5|5–7M|Explain the Spark ML Pipeline API with a diagram; Transformer vs Estimator.
+FLOW|Training DF > Tokenizer (T) > HashingTF (T) > LogisticRegression (E).fit > PipelineModel > model.transform(test) > prediction
+L|**Transformer:** `transform(df)` → new DataFrame (Tokenizer, HashingTF, fitted models).
+L|**Estimator:** `fit(df)` → learns → **Model** (LogisticRegression, StringIndexer, **Pipeline**).
+L|`pipeline.fit(train)` → **PipelineModel** (a Transformer) → `model.transform(test)`.
+L|Need: same steps for train & serve, no leakage, tune whole workflow with **CrossValidator**, save/load.
+CODE|Scala syntax (Jan 2026 SEE Q9b)|scala
+val tok = new Tokenizer().setInputCol("text").setOutputCol("words")
+val tf  = new HashingTF().setInputCol("words").setOutputCol("features")
+val lr  = new LogisticRegression().setMaxIter(10)
+val model = new Pipeline().setStages(Array(tok, tf, lr)).fit(training)
+model.transform(test).select("text", "prediction").show()
+ENDCODE
+
+Q|★★★|Dec 2025 CIE Q1c · Jan 2026 SEE Q10b|U5|5M|Why does feature engineering matter in Spark MLlib? Give examples.
+L|Models accept only **numeric vectors**; good features beat better algorithms, cut noise and dimensions.
+L|**Extract:** TF-IDF (HashingTF + IDF), CountVectorizer, Word2Vec.
+L|**Transform:** StringIndexer + OneHotEncoder, StandardScaler, PCA, **VectorAssembler** → `features`.
+L|**Select:** ChiSqSelector / UnivariateFeatureSelector, VectorSlicer.
+L|Example: review → TF-IDF, payment → one-hot, amount → scaled → assembled → LogisticRegression.
+
+Q|★★|Dec 2025 CIE Q3c|U5|5M|Choose and justify an algorithm to predict final exam scores from student attributes.
+L|Score is **continuous** → **regression** → **LinearRegression** (GBT/RandomForest if non-linear).
+L|Features: attendance, internals, study hours + branch via StringIndexer/OneHot → VectorAssembler.
+L|Evaluate **RMSE / R²**; tune regParam with **CrossValidator + ParamGridBuilder**; report test once.
+F|\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}|RMSE = √[Σ(y − ŷ)² / n]
+L|Errors +2, −4 → √((4+16)/2) = **3.16 marks**.
+
+Q|★★|Jan 2026 SEE (allied) · Feb 2025 · Feb 2024 SEE|U3|5–10M|Spark architecture components + Spark vs Hadoop MapReduce.
+FLOW|spark-submit > Driver (SparkContext, DAG + Task scheduler) > Cluster manager (Standalone/YARN/K8s) > Executors (tasks + cache)
+L|Driver plans & schedules · cluster manager **allocates resources only** · executors run tasks, cache data.
+TH|Basis|MapReduce|Spark
+TR|Processing|disk between jobs|in-memory
+TR|Model|map → reduce|DAG, lazy
+TR|Workloads|batch|batch, SQL, streaming, ML, graph
+TR|Fault tolerance|replication|lineage
+
+SUBJECT|CI52|Logic, agents and Bayesian reasoning — PEAS, FOL, Wumpus, ReAct and the Alarm network.
+RULE|Wumpus / FOL appear in every recent paper — learn PEAS and one full deduction cold.
+RULE|For a probability question: write the formula, the hidden variables summed out, then the numbers.
+RULE|Agentic AI (Unit 4) is new: draw the loop/graph for every pattern you name.
+STRIP|KB agent|TELL percept → ASK action → TELL action; t ← t + 1.
+STRIP|Entailment|KB ⊨ α iff α is true in every model where KB is true.
+STRIP|Modus Ponens|α ⇒ β, α ⊢ β · Resolution: (α ∨ β), (¬β ∨ γ) ⊢ (α ∨ γ).
+STRIP|Unify|UNIFY(Knows(John, x), Knows(y, Bill)) = {x/Bill, y/John}.
+STRIP|ReAct|Thought → Action → Observation, repeat until Final Answer.
+STRIP|BN|P(x₁…xₙ) = Π P(xᵢ | Parents(Xᵢ)).
+STRIP|Alarm|P(B | j, m) = α⟨0.00059, 0.00149⟩ ≈ ⟨0.284, 0.716⟩.
+STRIP|MLE|θ̂ = k / n · μ̂ = x̄ · σ̂² = (1/n) Σ (xᵢ − x̄)².
+
+Q|★★★|Dec 2025 CIE Q2a · Jan 2026 SEE Q5b · 5 more papers|U3|5M|Describe the PEAS specification of the Wumpus World.
+TH|PEAS|Wumpus World
+TR|Performance|+1000 climb out with gold, −1000 death, −1 per action, −10 for the arrow
+TR|Environment|4×4 grid, agent starts [1,1] facing right; one wumpus, pits (p = 0.2), one gold
+TR|Actuators|Forward, TurnLeft, TurnRight, Grab, Shoot, Climb
+TR|Sensors|Stench, Breeze, Glitter, Bump, Scream
+L|Characteristics: **partially observable, deterministic, sequential, static, discrete, single-agent**.
+TIP|Stench next to wumpus, breeze next to pit, glitter on gold.
+
+Q|★★★|Jan 2026 SEE Q5a, Q6b · 2025 Backlog · Feb 2024 SEE|U3|5–6M|Represent Wumpus percepts in propositional logic and infer the safe squares.
+L|Rules: **B₁,₁ ⇔ (P₁,₂ ∨ P₂,₁)** · **B₂,₁ ⇔ (P₁,₁ ∨ P₂,₂ ∨ P₃,₁)** · S similarly for W.
+L|Percept ¬B₁,₁ ⇒ ¬P₁,₂ ∧ ¬P₂,₁ → [1,2], [2,1] **safe**.
+L|Move to [2,1]: B₂,₁ true ⇒ P₂,₂ ∨ P₃,₁ (P₁,₁ false, start square).
+L|Go to [1,2]: ¬B₁,₂ ⇒ ¬P₂,₂ → resolve with (P₂,₂ ∨ P₃,₁) ⇒ **P₃,₁** (pit at [3,1]).
+L|Stench in [1,2], none in [2,1] ⇒ **W₁,₃**; [2,2] is **safe** → move there.
+TIP|Mark OK squares first, then resolve the "or" clause with a negative fact.
+
+Q|★★★|Jan 2026 SEE Q7a · 2025 Backlog Q6a · 4 more papers|U3|5–6M|Differentiate propositional logic and first-order logic; why is FOL more expressive?
+TH|Basis|Propositional logic|First-order logic
+TR|Basic unit|atomic propositions (P, Q)|objects, predicates, functions
+TR|Quantifiers|none|∀ (universal), ∃ (existential)
+TR|Expressiveness|one symbol per fact|general rules about many objects
+TR|Example|B₁,₁ ⇔ P₁,₂ ∨ P₂,₁ (per square)|∀s Breezy(s) ⇔ ∃r Adjacent(r,s) ∧ Pit(r)
+TR|Inference|truth tables, resolution|unification, lifted resolution, chaining
+L|FOL overcomes PL's need to write **a separate sentence per square/object** using **variables + quantifiers**.
+
+Q|★★★|Dec 2025 CIE Q1a, Q3a · 5 more papers|U3|5–6M|Translate English statements into FOL and prove a query (unification + resolution).
+L|"All students who take AI are smart": **∀x (Student(x) ∧ Takes(x, AI) ⇒ Smart(x))**.
+L|"Some professor teaches every course": **∃p (Professor(p) ∧ ∀c (Course(c) ⇒ Teaches(p, c)))**.
+L|∀ pairs with **⇒**, ∃ pairs with **∧** — the most marked rule.
+L|**CNF steps:** remove ⇔/⇒ · push ¬ inward · standardize variables · **Skolemize ∃** · drop ∀ · distribute ∨ over ∧.
+L|**Resolution proof:** add **¬goal**, unify complementary literals, derive the **empty clause** ⇒ goal proved.
+L|**Unification:** find substitution θ making two sentences identical — UNIFY(Knows(John,x), Knows(John,Jane)) = {x/Jane}.
+
+Q|★★★|Jan 2026 SEE (allied) Q5b · 2025 Backlog|U3|5M|Describe the knowledge-based agent with a diagram and its cycle; properties of a good KR.
+FLOW|Percept > TELL KB > ASK KB: best action? > TELL KB: action taken > Act
+L|**KB** = set of sentences in a KR language + **inference engine**; works at the knowledge level.
+L|Cycle: `TELL(KB, PERCEPT-SENTENCE(p, t))` → `a = ASK(KB, ACTION-QUERY(t))` → `TELL(KB, ACTION-SENTENCE(a, t))` → t+1.
+L|Good KR: **representational adequacy, inferential adequacy, inferential efficiency, acquisitional efficiency**.
+
+Q|★★★|Unit 4 · 2024 syllabus (new)|U4|5–6M|Explain the ReAct pattern with a trace. How is it different from plain chain-of-thought?
+FLOW|Thought > Action (tool call) > Observation > Thought … > Final answer
+L|**ReAct = Reason + Act:** the model interleaves visible **reasoning** with **tool actions** and reads each **observation** before the next step.
+L|Trace: Thought "need weather" → Action `search("Bengaluru weather")` → Observation "24 °C" → Final answer.
+L|vs CoT: CoT reasons only from memory; ReAct **grounds** reasoning in external facts and lets errors be corrected mid-way.
+L|Controls: step limit, tool allow-list, logging the trace for audit.
+
+Q|★★★|Unit 4 · 2024 syllabus (new)|U4|5–6M|Explain Tree of Thoughts and human-in-the-loop approval.
+L|**ToT:** generate **k candidate thoughts** per step → **evaluate/score** each → keep the best (BFS/beam) or explore depth-first with **backtracking** → expand until a solution.
+L|Use when early choices matter (planning, puzzles); costs more model calls than one chain.
+L|**HITL:** agent **pauses (interrupt)** before risky / irreversible actions (payments, emails, deletes) → human **approves, edits or rejects** → state resumes.
+L|Benefits: safety, accountability, correcting errors; cost: latency.
+
+Q|★★★|Unit 4 · 2024 syllabus (new)|U4|5–6M|Compare supervisor, hierarchical team and swarm multi-agent architectures.
+TH|Pattern|How control flows|Best for
+TR|Supervisor|one router agent assigns sub-tasks to workers, collects results|small set of specialist tools
+TR|Hierarchical|supervisors of teams, each team has its own supervisor|large tasks with sub-domains
+TR|Swarm|peers **hand off** directly to each other, no central boss|flexible, conversational flows
+L|Trade-off: central control = easier tracing; swarm = flexible but harder to audit.
+
+Q|★★★|Dec 2025 CIE Q1b, Q3b · Jan 2026 SEE Q7a–b, Q8a|U5|5–6M|Semantics of Bayesian networks; exact inference by enumeration / variable elimination.
+L|**BN** = DAG; node = random variable; **CPT** P(X | Parents(X)); full joint = **Π P(xᵢ | parents)**.
+L|**Enumeration:** P(X | e) = α Σ_y P(X, e, y) — sum the full joint over hidden variables.
+L|**Variable elimination:** write factors → **multiply** factors that mention a hidden variable → **sum it out** → repeat → multiply remaining → **normalize** (α). Avoids repeated sub-products.
+L|Limitations: needs a DAG + CPTs, exact inference is NP-hard in general, ordering matters.
+F|P(B\mid j,m)=\alpha\,P(B)\sum_{e}P(e)\sum_{a}P(a\mid B,e)\,P(j\mid a)\,P(m\mid a)|P(B|j,m) = α P(B) Σe P(e) Σa P(a|B,e) P(j|a) P(m|a)
+L|Alarm numbers: ⟨0.00059224, 0.0014919⟩ → **P(B | j, m) ≈ 0.284**.
+
+Q|★★★|Jan 2026 SEE Q7c, Q8b–c|U5|5–6M|Maximum-likelihood parameter learning; derive the MLE for σ².
+L|MLE picks θ that **maximizes P(data | θ)**; maximize **log-likelihood** L(θ), set dL/dθ = 0.
+L|Bernoulli (k cherries in n): L = k log θ + (n−k) log(1−θ) → **θ̂ = k/n**.
+F|L=-\tfrac{n}{2}\log(2\pi\sigma^2)-\sum_i\frac{(x_i-\mu)^2}{2\sigma^2},\quad \frac{\partial L}{\partial\sigma^2}=0\Rightarrow\hat\sigma^2=\frac{1}{n}\sum_i(x_i-\hat\mu)^2|σ̂² = (1/n) Σ (xᵢ − μ̂)², μ̂ = x̄
+L|Uses: fitting CPTs from counts, Gaussian models; risk: overfits small data (zero counts → smoothing).
+
+SUBJECT|CI54|ML systems, MLOps and project management — risk, scheduling, TDD and estimation are guaranteed.
+RULE|Unit 5 (risk + scheduling + TDD + estimation) repeats in almost every paper — learn the diagrams.
+RULE|CIE split is 6 + 6 + 3: give the 3M part a definition plus two crisp points.
+RULE|Numericals: show the table (ES/EF/LS/LF or FP counts) — the table is the marks.
+STRIP|Risk types|Project · Product · Business risks.
+STRIP|Risk process|Identify → Analyse → Plan → Monitor (loop).
+STRIP|Strategies|Avoidance · Minimization · Contingency plans.
+STRIP|TDD|Red (failing test) → Green (just pass) → Refactor → repeat.
+STRIP|Float|Slack = LS − ES = LF − EF; zero float ⇒ critical path.
+STRIP|FP|UFP = Σ count × weight; effort = size ÷ productivity.
+STRIP|COCOMO II|PM = A × Size^E × Π EM (A = 2.94).
+STRIP|PERT|tₑ = (O + 4M + P) / 6; variance = ((P − O)/6)².
+STRIP|MLOps|CI tests code+data · CD releases model · CT retrains on triggers.
+
+Q|★★★|Dec 2025 CIE Q1c · Jan 2026 SEE Q9a · 6 more papers|U5|6–10M|Explain the risk management process with a diagram, risk categories and strategies.
+FLOW|Risk identification > Risk analysis > Risk planning > Risk monitoring > (repeat)
+L|**Categories:** **project** (staff leave, schedule), **product** (tool/performance fails), **business** (competitor, market change).
+L|**Identify:** technology, people, organizational, tools, requirements, estimation risks.
+L|**Analyse:** probability (low → very high) × effects (insignificant → catastrophic) → rank.
+L|**Plan:** **avoidance** (reduce probability), **minimization** (reduce impact), **contingency** (plan B).
+L|**Monitor:** track indicators, re-assess every milestone.
+TIP|Example: key developer leaving → minimization: pair programming + documentation.
+
+Q|★★★|Jan 2026 SEE Q9b · Feb 2024 SEE · 6 more papers|U5|6–10M|Discuss the project scheduling process with a neat diagram (+ critical path).
+FLOW|Identify activities > Identify dependencies > Estimate resources > Allocate people > Create charts (Gantt, network)
+L|Break work into **tasks** with duration, effort, deadline, deliverables, **milestones**.
+L|**Activity network** shows dependencies; **Gantt (bar) chart** shows timing + staff.
+L|**Forward pass:** EF = ES + d (take max of predecessors). **Backward pass:** LS = LF − d (min of successors).
+L|**Float** = LS − ES; zero-float chain = **critical path** → any delay delays the project.
+TH|Activity (d)|ES/EF|LS/LF|Float
+TR|A (3)|0/3|0/3|0
+TR|B (4) after A|3/7|3/7|0
+TR|C (2) after A|3/5|5/7|2
+TR|D (5) after B, C|7/12|7/12|0
+
+Q|★★★|Jan 2026 SEE · Feb 2025 · Feb 2024 SEE · Jan 2023|U5|6M|Describe test-driven development with a diagram; benefits and challenges.
+FLOW|Identify new functionality > Write a failing test (RED) > Implement just enough (GREEN) > Run all tests > Refactor > next feature
+L|Tests are written **before** code; every increment keeps **all tests passing**.
+L|Benefits: **code coverage**, **regression testing** built in, **simplified debugging**, tests = **documentation**.
+L|Challenges: hard for UI/legacy code, discipline, test maintenance, false confidence if tests are weak.
+L|ML layer: unit tests for features, data validation tests, model quality gates.
+
+Q|★★★|Feb 2025 · April 2024 · July 2023 · Backlog 2025|U5|6M|Three stages of development testing; interface errors and component testing.
+L|**Unit testing:** individual functions/classes; test all operations, attributes, states.
+L|**Component testing:** composite components through their **interfaces**.
+L|**System testing:** integrated system, **interactions** between components (emergent behaviour).
+L|Interface types: parameter, **shared memory**, procedural, **message passing**.
+L|Errors: **interface misuse**, **interface misunderstanding**, **timing errors** → test extreme parameter values, null pointers, stress message passing, vary order of shared-memory access.
+
+Q|★★★|Jan 2026 SEE Q10a · Backlog 2025 · Jan 2025 CIE|U5|6M|Discuss estimation techniques used in project planning.
+L|**Experience-based:** expert judgment, analogy with past projects, decomposition.
+L|**Algorithmic:** **function points**, LOC, **COCOMO II** (Effort = A × Size^E × Π EM).
+L|**Agile:** story points ÷ **velocity** → number of sprints.
+F|\mathrm{UFP}=\sum_i n_iw_i,\qquad PM=A\cdot\mathrm{KSLOC}^{E}\prod_j EM_j|UFP = Σ count × weight; PM = A × KSLOC^E × Π EM
+L|Worked: EI 5×4 + EO 3×5 + EQ 2×4 + ILF 1×10 + EIF 2×7 = **67 UFP**; at 10 FP/PM → **6.7 person-months**.
+L|PERT: O=2, M=5, P=14 → (2+20+14)/6 = **6 days**.
+
+Q|★★★|Jan 2026 SEE · Feb 2025 · Jan 2023|U5|6M|Plan-driven development vs agile planning.
+TH|Basis|Plan-driven|Agile planning
+TR|Planning|detailed up front|incremental, per iteration
+TR|Flexibility|change is costly|change welcomed
+TR|Documentation|heavy, formal|minimal, working software
+TR|Customer|start + end|continuously involved (story selection)
+TR|Fits|safety-critical, large, distributed|small teams, changing requirements
+L|Agile: release planning (stories, story points) + iteration planning (tasks, velocity).
+
+Q|★★★|Unit 3 · 2024 syllabus|U3|6M|Explain the ML system design lifecycle from business objective to monitoring.
+FLOW|Business objective > ML objective + metric > Data engineering > Model development > Deployment > Monitoring & continual learning
+L|Map business goal (reduce churn) to an **ML objective** (predict churn probability) and a **metric** (recall@k, revenue).
+L|Requirements: **reliability, scalability, maintainability, adaptability**.
+L|Iterative: monitoring results feed back into data and models.
+
+Q|★★★|Unit 3 · 2024 syllabus|U3|6M|Model evaluation and deployment strategies; tests for data and models.
+L|Offline: **baselines** (random, heuristic, human), slice-based metrics, **calibration**, perturbation/**invariance**/directional tests.
+L|Deployment: **batch** vs **online** prediction; release with **shadow**, **canary**, **A/B** tests.
+L|Tests: schema/data validation, feature unit tests, model quality gates, monitoring for **data drift** & **concept drift**.
+
+Q|★★★|Unit 4 · 2024 syllabus|U4|6M|Explain the MLOps lifecycle, capabilities and DataOps.
+FLOW|Validated data > Train & evaluate (tracked) > Register model > Deploy (CD) > Monitor > retrain (CT)
+L|**MLOps:** practices to build, deploy, maintain ML reliably — experiment tracking, reproducible pipelines, **model registry**, CI/CD/**CT**, monitoring.
+L|**DataOps:** ingestion, data contracts, quality checks, lineage feeding MLOps.
+L|**Data drift** = inputs change; **concept drift** = input→target relation changes.
+TIP|"CI checks changes, CD moves releases, CT makes a candidate."
+
+Q|★★|Unit 4 · 2024 syllabus|U4|6M|ML risks and mitigation; AWS / Google Cloud reference architectures.
+L|Risks: biased data, drift, poor generalization, security/privacy leaks, lack of explainability, ops failures.
+L|Mitigate: fairness checks, monitoring + alerts, access control, versioned rollback, human review, documentation.
+L|**AWS:** S3 → Glue → **SageMaker** (train, registry, endpoint) → CloudWatch / Model Monitor.
+L|**Google Cloud:** Cloud Storage/BigQuery → **Vertex AI Pipelines** → Model Registry → Endpoints → Monitoring.
+
+SUBJECT|AL58|Sampling, hypothesis tests, patents, trademarks and copyright — numericals + legal procedure.
+RULE|Numerical template: H₀/H₁ → level → statistic → critical value → decision → conclusion in words.
+RULE|Patent / trademark procedure: draw the flowchart, then explain each box in one line.
+RULE|IPR answers love examples: Basmati, Coca-Cola bottle, Harry Potter, Nike swoosh.
+STRIP|z (mean)|z = (x̄ − μ₀) / (σ/√n) · use t with s and n − 1 df when σ unknown & n small.
+STRIP|z (proportion)|z = (p̂ − p₀) / √(p₀q₀/n).
+STRIP|χ² (variance)|χ² = (n − 1) s² / σ₀², df = n − 1.
+STRIP|Critical z|10% two-sided ±1.645 · 5% two-sided ±1.96 · 5% one-sided 1.645 · 1% two-sided ±2.576.
+STRIP|Terms|Patent 20 yrs · Design 10 + 5 yrs · Trademark 10 yrs renewable · Copyright life + 60 yrs.
+STRIP|Acts|Patents Act 1970 · Copyright Act 1957 · Trade Marks Act 1999 · Designs Act 2000.
+STRIP|TRIPS|WTO, 1995: minimum standards, national treatment, MFN, enforcement.
+
+Q|★★★|Dec 2025 CIE Q2–Q10 · Feb 2025 · 2021|U3|8M|Explain the procedure of hypothesis testing (with a solved test).
+FLOW|State H₀, H₁ > Choose α > Select test statistic > Find critical region > Compute > Decide (reject / do not reject) > Conclude
+L|**Type I error** α = reject true H₀; **Type II** β = accept false H₀.
+L|Worked: H₀ p = 0.20, n = 400, 70 first-class → p̂ = 0.175.
+F|z=\frac{0.175-0.20}{\sqrt{0.2\times0.8/400}}=\frac{-0.025}{0.02}=-1.25|z = (0.175 − 0.20)/0.02 = −1.25
+L||z| = 1.25 < 1.645 (10%, two-sided) ⇒ **do not reject H₀**: 20% is plausible.
+
+Q|★★★|Dec 2025 CIE Q8–Q10|U3|7M|Test a population variance with chi-square.
+L|H₀: σ² = σ₀² vs H₁: σ² > σ₀² (or <).
+F|\chi^2=\frac{(n-1)s^2}{\sigma_0^2},\quad df=n-1|χ² = (n − 1)s² / σ₀²
+L|Compare with χ² table at α, df = n − 1; right tail for "exceeds", left tail for "reduced".
+L|Example: n = 10, s² = 1.44 vs σ₀² = 1 → χ² = 12.96 < 16.92 (5%, 9 df) ⇒ variance not shown to exceed.
+
+Q|★★★|Dec 2025 CIE Q1a · 2023 SEE|U3|7M|Compare observation and interviews as primary data collection methods.
+TH|Basis|Observation|Interview
+TR|Data from|watching behaviour|asking questions
+TR|Respondent needed|no (non-verbal)|yes (willing, articulate)
+TR|Bias|observer bias|interviewer / response bias
+TR|Cost|time-consuming|costly per head
+TR|Types|structured, participant, controlled|personal, telephone, structured, unstructured
+L|Other primary methods: questionnaires, schedules, surveys; secondary: books, journals, govt. reports.
+
+Q|★★★|Dec 2025 CIE Q3b · 2023 SEE|U3|7M|Explain the steps in sample design.
+L|1 **Universe** (population) · 2 **Sampling unit** · 3 **Source list / frame** · 4 **Sample size** (optimum).
+L|5 **Parameters of interest** · 6 **Budgetary constraint** · 7 **Sampling procedure** (probability vs non-probability).
+L|Good sample: representative, small error, economical, systematic bias controlled.
+L|Probability: simple random, stratified, systematic, cluster. Non-probability: convenience, judgment, quota.
+
+Q|★★★|Dec 2025 CIE Q2a, Q12 · 2025 · 2024|U4|8M|Forms of IPR; why IPR matters for research; TRIPS.
+L|Forms: **patents, copyright, trademarks, industrial designs, geographical indications, trade secrets**, layout designs, plant varieties.
+L|Role in R&D: rewards innovation, discloses knowledge, attracts investment, enables licensing.
+L|**TRIPS (WTO, 1995):** minimum standards for all IPRs, **national treatment**, **MFN**, enforcement + dispute settlement, 20-year patent term; benefits developing nations via tech transfer.
+L|**PCT:** one international application → national phase in many countries.
+
+Q|★★★|Dec 2025 CIE Q1b, Q14 · in 3 of 3 internals|U4|8M|Describe the procedure for obtaining a patent in India.
+FLOW|Prior-art search > File Form 1 + Form 2 (provisional / complete) > Complete spec within 12 months > Publication (~18 months) > Request examination (Form 18) > FER + reply / hearing > Opposition > Grant > Renewal (20 yrs)
+L|Patentable: **novel, inventive step, industrial application**, not excluded by **Section 3**.
+L|**Provisional** = fixes priority date, describes invention; **complete** = full description + **claims**.
+L|Pre-grant opposition after publication; post-grant opposition within one year of grant.
+
+Q|★★★|Dec 2025 CIE Q13|U4|7M|Explain the Basmati rice patent case.
+L|**US 5,663,484** granted to **RiceTec Inc.** (1997) on Basmati rice lines and grains.
+L|India (APEDA/CSIR) challenged broad claims with **prior art** on traditional Basmati varieties.
+L|**2002 re-examination:** most claims cancelled; claims **8, 9, 11** confirmed and 12, 13 allowed as amended — only specific rice lines remained.
+L|Lesson: protect traditional knowledge, document prior art, use **GI** for regional names.
+
+Q|★★★|Dec 2025 CIE Q2b, Q16, Q20 · Feb 2025 · Feb 2024|U5|8M|Trademarks: definition, registration, rights and infringement remedies.
+FLOW|Search > Application (TM-A) > Examination report > Publication in TM Journal > Opposition (4 months) > Registration > Renew every 10 yrs
+L|**Trademark:** mark capable of **graphical representation** that **distinguishes** goods/services (word, logo, shape, colour, sound).
+L|Rights: **exclusive use**, sue for infringement, assign / license.
+L|Infringement: identical/deceptively similar mark on same/similar goods.
+L|Remedies: **civil** (injunction, damages / account of profits, delivery-up), **criminal** (imprisonment + fine), passing off for unregistered marks.
+
+Q|★★★|Dec 2025 CIE Q3a, Q17–18 · Feb 2025 · Feb 2024|U5|8M|Copyright: characteristics, rights, infringement and remedies.
+L|Characteristics: protects **original expression, not ideas**; **automatic** on creation; **economic + moral** rights; limited term (**life + 60 years**).
+L|Rights: reproduce, publish, perform, translate, adapt, communicate to public; moral: **paternity, integrity**.
+L|Infringement: unauthorized copying, distribution, performance, import; **fair dealing** exceptions (research, review, news).
+L|Remedies: **civil** (injunction, damages, accounts, delivery), **criminal** (imprisonment + fine), **administrative** (border seizure).
+
+Q|★★|Dec 2025 CIE Q19 · Feb 2024|U5|7M|Explain the industrial design registration procedure.
+L|Design = **shape, configuration, pattern, ornament** applied to an article by industrial process, judged **by the eye**.
+L|Requirements: **new/original**, not previously published, distinguishable, not functional.
+FLOW|Application (Form 1) + representations > Examination > Objections cleared > Registration > Publication > 10 yrs + 5 renewal
+L|Remedy for piracy: damages / injunction.
+
+SUBJECT|CIE554|Node, Express, MongoDB and MERN deployment — write code, trace the flow.
+RULE|Code questions: imports → setup → route/handler → listen/connect → expected output.
+RULE|Always mention async/await + try/catch for any database operation.
+RULE|Draw the Node event loop and the MERN 3-tier diagram — they appear in theory parts.
+STRIP|Node|V8 + **libuv event loop** + thread pool → single-threaded, non-blocking I/O.
+STRIP|HTTP|`http.createServer((req, res) => …).listen(3000)`.
+STRIP|npm|`npm init -y` → package.json (name, scripts, dependencies) · `npm install express`.
+STRIP|Express|`app.use(express.json())` · `app.get/post(path, handler)` · `app.listen`.
+STRIP|Mongo CRUD|insertOne · find · updateOne($set) · deleteOne.
+STRIP|SQL vs NoSQL|fixed schema & joins vs flexible JSON documents & horizontal scale.
+STRIP|Auth|bcrypt hash → JWT on login → middleware verifies token → role check (admin/user).
+STRIP|Git|feature branch → commit → push → pull request → review → merge.
+
+Q|★★★|Jan 2026 SEE Q8a · Jun 2025 SEE Q5a · 4 papers|U3|7–8M|Explain Node.js architecture with a diagram; Node vs traditional servers.
+FLOW|Client requests > Event queue > Event loop (single thread, V8) > non-blocking? reply : libuv thread pool (fs, DNS, crypto) > callback > response
+L|**Single-threaded event loop** + **non-blocking I/O**; heavy I/O goes to the **libuv thread pool**, callback queued when done.
+L|Traditional (Apache/IIS): **thread per request** → memory per thread, blocking waits.
+L|Node: thousands of concurrent connections, great for I/O-heavy APIs; weak for CPU-heavy work.
+TH|Basis|Traditional server|Node.js
+TR|Model|multi-threaded, thread per request|single thread + event loop
+TR|I/O|blocking|non-blocking, callbacks/promises
+TR|Scalability|limited by threads|high concurrency
+
+Q|★★★|Jan 2026 SEE Q8a, Q7c · Jun 2025 SEE Q5b|U3|7M|Write a Node.js HTTP server and explain the request–response cycle.
+CODE|server.js|javascript
+const http = require('http');
+const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('Hello from Node');
+  } else { res.writeHead(404); res.end('Not found'); }
+});
+server.listen(3000, () => console.log('Listening on 3000'));
+ENDCODE
+L|Cycle: client sends request → `request` **event** emitted → handler reads method/url/body (`data`, `end` events) → `writeHead` → `end` sends response.
+
+Q|★★★|Jan 2026 SEE Q8b · 2023 papers|U3|6M|Explain events and event-driven programming using the events module.
+CODE|events.js|javascript
+const EventEmitter = require('events');
+const shop = new EventEmitter();
+shop.on('order', (item) => console.log(`Packing ${item}`));
+shop.emit('order', 'laptop');   // Packing laptop
+ENDCODE
+L|`on`/`addListener` registers, `emit` triggers, `once` fires once; streams and http servers are EventEmitters.
+
+Q|★★★|Jun 2025 SEE Q6a · 2 papers|U3|6M|Role of npm and package.json; dependency management.
+L|**npm** = package manager + registry; `npm init`, `npm install pkg`, `npm run script`.
+L|**package.json:** name, version, **scripts**, **dependencies** vs **devDependencies**, semver (^1.2.3).
+L|**package-lock.json** pins exact versions; `node_modules/` holds code (git-ignored).
+L|Structure: `project/ package.json · index.js · routes/ · models/ · node_modules/`.
+
+Q|★★★|Jan 2026 SEE Q7a|U3|8M|CRUD on a JSON file with Node.js (fs).
+CODE|crud.js|javascript
+const fs = require('fs'); const F = 'students.json';
+const read = () => JSON.parse(fs.readFileSync(F, 'utf8') || '[]');
+const save = (d) => fs.writeFileSync(F, JSON.stringify(d, null, 2));
+save([...read(), { id: 1, name: 'Asha' }]);                            // Create
+console.log(read());                                                    // Read
+save(read().map(s => s.id === 1 ? { ...s, name: 'Asha R' } : s));      // Update
+save(read().filter(s => s.id !== 1));                                   // Delete
+ENDCODE
+
+Q|★★★|Jun 2025 SEE Q6b · 2 papers|U4|7M|Features of Express; implement GET and POST.
+L|Features: **routing**, **middleware**, request/response helpers, template engines, static files, error handling.
+CODE|app.js|javascript
+const express = require('express'); const app = express();
+app.use(express.json());                        // middleware: parse JSON body
+const students = [];
+app.get('/students', (req, res) => res.json(students));
+app.post('/students', (req, res) => { students.push(req.body); res.status(201).json(req.body); });
+app.listen(3000);
+ENDCODE
+L|**Middleware** = `(req, res, next)` function run in order via `app.use()` — logging, auth, parsing.
+
+Q|★★★|Jan 2026 SEE Q9a–b · July 2024 SEE|U4|7M|Compare SQL and NoSQL; MongoDB document model.
+TH|Basis|SQL (RDBMS)|NoSQL (MongoDB)
+TR|Schema|fixed tables, schema-first|flexible JSON/BSON documents
+TR|Relations|joins, foreign keys|embedding or references
+TR|Scaling|vertical|horizontal (sharding)
+TR|Integrity|ACID, constraints|app-level validation (schema validator / Mongoose)
+L|MongoDB: **database → collections → documents** (BSON, `_id`), indexes on fields, replication for fault tolerance.
+
+Q|★★★|Jun 2025 SEE Q7a–8b · Jan 2026 SEE Q10b|U4|8M|Node.js + MongoDB CRUD with async/await (and Atlas).
+CODE|mongo.js|javascript
+const { MongoClient } = require('mongodb');
+const client = new MongoClient(process.env.MONGO_URI);   // Atlas or mongodb://localhost:27017
+async function main() {
+  try {
+    await client.connect();
+    const col = client.db('college').collection('students');
+    await col.insertOne({ usn: '1MS24CI001', name: 'Asha', cgpa: 9.1 });
+    console.log(await col.find({ cgpa: { $gt: 8 } }).toArray());
+    await col.updateOne({ usn: '1MS24CI001' }, { $set: { cgpa: 9.3 } });
+    await col.deleteOne({ usn: '1MS24CI001' });
+  } catch (e) { console.error(e); } finally { await client.close(); }
+}
+main();
+ENDCODE
+L|Async issues: unhandled rejections, race conditions, forgetting `await` → fix with **async/await + try/catch**.
+L|**Atlas:** cloud cluster → create user → whitelist IP → copy connection string → `.env`.
+
+Q|★★★|Jun 2025 SEE Q9a|U5|8M|Authentication and authorization with roles in a MERN app.
+FLOW|Register (bcrypt hash) > Login (verify) > Issue JWT > Client stores token > Request with Authorization header > verify middleware > role check > route
+L|**Authentication** = who you are (login, JWT); **authorization** = what you can do (admin vs user).
+CODE|auth middleware|javascript
+const auth = (role) => (req, res, next) => {
+  try {
+    const user = jwt.verify(req.headers.authorization.split(' ')[1], process.env.JWT_SECRET);
+    if (role && user.role !== role) return res.status(403).send('Forbidden');
+    req.user = user; next();
+  } catch { res.status(401).send('Login required'); }
+};
+app.get('/admin', auth('admin'), (req, res) => res.send('Admin dashboard'));
+ENDCODE
+
+Q|★★★|Jun 2025 SEE Q9b, Q10b|U5|8M|CI/CD pipeline for a MERN app; distributed Git workflows and pull requests.
+FLOW|Code > git push (feature branch) > Pull request + review > CI: install, lint, test, build > Merge to main > CD: deploy (Render/Vercel + Atlas) > Monitor
+L|Workflows: **centralized**, **feature branch**, **Gitflow** (develop, release, hotfix), **forking** (open source).
+L|PR: propose changes → **code review** + CI checks → merge; protects main, shares knowledge.
+L|Env vars/secrets in CI settings, never in the repo.
+
+SUBJECT|CIAEC59|Jenkins, Ansible and Kubernetes — architectures, YAML and commands.
+RULE|Part A (6 MCQs) is quick marks — revise the strip below twice.
+RULE|Every theory answer: architecture diagram first, then each component in one line.
+RULE|YAML questions: indentation correct, apiVersion/kind/metadata/spec — those four keys are marks.
+STRIP|Jenkins|Controller (master) schedules, agents (slaves) build; plugins for Git, Maven, Docker.
+STRIP|Pipeline|Jenkinsfile: pipeline → agent → stages → stage → steps.
+STRIP|Ansible|Agentless, SSH push, YAML playbooks, idempotent modules, inventory of hosts.
+STRIP|Vault|ansible-vault create | encrypt | decrypt | view | edit | rekey; run with --ask-vault-pass.
+STRIP|Roles|tasks/ handlers/ templates/ files/ vars/ defaults/ meta/ · ansible-galaxy init role.
+STRIP|K8s CP|API server · etcd · scheduler · controller manager.
+STRIP|K8s node|kubelet · kube-proxy · container runtime.
+STRIP|Services|ClusterIP (internal) · NodePort · LoadBalancer.
+STRIP|kubectl|apply -f · get pods · describe · scale --replicas=5 · logs · delete.
+
+Q|★★★|Dec 2025 CIE · Jul 2024 SEE Q4b · 3 papers|U3|6M|Illustrate the working of Jenkins with a diagram; why is it popular?
+FLOW|Developer commit > GitHub webhook > Jenkins controller > Agent: checkout, build, test > Artifact / report > Notify team
+L|**Controller:** UI, scheduling, job config, plugins. **Agents:** run builds on other machines/OS.
+L|**CI:** every commit is built and tested automatically → early bug detection.
+L|Popular: free & open source, **1800+ plugins**, distributed builds, pipeline-as-code, any language/tool.
+
+Q|★★★|Jul/Aug 2025 Q3b|U3|6M|Steps to configure and execute a Jenkins CI job from a GitHub repository.
+L|1 Install Jenkins + **Git / GitHub plugins**; add **credentials**.
+L|2 **New Item** → Freestyle project (or Pipeline).
+L|3 **Source Code Management:** Git → repo URL + branch `*/main`.
+L|4 **Build Triggers:** GitHub hook trigger (webhook to `/github-webhook/`) or Poll SCM.
+L|5 **Build steps:** `mvn test` / `npm test`; **Post-build:** archive artifacts, publish JUnit, email.
+L|6 **Build Now** → check **Console Output** and build history (blue/green = success).
+
+Q|★★★|Dec 2025 CIE · Jan 2026 SEE|U3|6M|Freestyle job vs Pipeline; write a declarative Jenkinsfile.
+CODE|Jenkinsfile|groovy
+pipeline {
+  agent any
+  stages {
+    stage('Checkout') { steps { git 'https://github.com/org/app.git' } }
+    stage('Build')    { steps { sh 'npm install' } }
+    stage('Test')     { steps { sh 'npm test' } }
+    stage('Deploy')   { steps { sh 'docker build -t app .' } }
+  }
+  post { failure { echo 'Build failed' } }
+}
+ENDCODE
+L|Freestyle: UI-configured, simple, not versioned. **Pipeline:** code in repo, stages, versioned, resumable, visual.
+
+Q|★★★|Dec 2025 CIE · Sep 2025 Q2c · 2023|U4|6M|Explain Ansible architecture / workflow and why it is used in DevOps.
+FLOW|Control node (playbook + inventory) > SSH > Managed node 1 · Managed node 2 · Managed node 3 > modules run, return JSON > report
+L|**Control node** runs playbooks; **managed nodes** need only SSH + Python (**agentless**).
+L|**Inventory** lists hosts/groups; **modules** do the work (apt, service, copy); **playbooks** in YAML.
+L|Why: simple YAML, **idempotent**, push-based, no agents, configuration as code, repeatable environments.
+
+Q|★★★|Jul 2024 SEE Q1b · 2023|U4|6M|Write a playbook that installs Nginx and restarts it (handlers, idempotency).
+CODE|nginx.yml|yaml
+- name: Install and run Nginx
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: Install nginx
+      apt: { name: nginx, state: present, update_cache: yes }
+      notify: Restart nginx
+    - name: Ensure nginx is running
+      service: { name: nginx, state: started, enabled: yes }
+  handlers:
+    - name: Restart nginx
+      service: { name: nginx, state: restarted }
+ENDCODE
+L|Run: `ansible-playbook -i inventory nginx.yml` · preview: `--check`.
+L|**Idempotent:** second run reports `ok`, not `changed`; handler runs only when notified by a change.
+
+Q|★★★|Jun 2026 & Sep 2025 Q1a · Jul 2024 Q2c|U4|6M|Inventory file and types; securing data with Ansible Vault.
+L|**Inventory** tells Ansible **which hosts** to manage and groups them (`[webservers]`); no match ⇒ playbook "runs" but changes nothing.
+L|Types: **static** (INI / YAML file), **dynamic** (script/plugin from AWS, Azure), host/group vars.
+L|Vault: `ansible-vault create secrets.yml`, `encrypt`, `decrypt`, `view`, `edit`, `rekey`.
+L|Use: `vars_files: [secrets.yml]` → run `ansible-playbook site.yml --ask-vault-pass` (or `--vault-password-file`).
+
+Q|★★★|Jan 2023 Q1c · syllabus|U4|6M|Improve playbooks with roles; Ansible Galaxy.
+L|**Role** = reusable bundle with standard folders: `tasks/main.yml`, `handlers/`, `templates/`, `files/`, `vars/`, `defaults/`, `meta/`.
+L|Create: `ansible-galaxy init nginx_role`; use: `roles: [nginx_role]` in the playbook.
+L|Galaxy: public hub — `ansible-galaxy install geerlingguy.mysql`.
+L|Benefits: reuse, cleaner playbooks, sharing, testing per role.
+
+Q|★★★|Jun 2026 Q3a · Sep 2025 Q4a · 4 papers|U5|6M|Explain Kubernetes architecture with a neat diagram.
+FLOW|kubectl > API server > etcd · Scheduler · Controller manager > Worker node: kubelet, kube-proxy, runtime > Pods
+L|**API server:** front door, validates every request. **etcd:** key-value store of cluster state.
+L|**Scheduler:** places new pods on nodes (resources, affinity). **Controller manager:** reconciles desired vs actual (ReplicaSet, node controllers).
+L|**kubelet:** runs pods on the node; **kube-proxy:** service networking; **container runtime:** containerd.
+L|Self-healing: pod dies → controller notices 2/3 → scheduler places replacement.
+
+Q|★★★|Jul/Aug 2025 Q4a · Jul 2024 Q6a · Dec 2023|U5|6M|Deploy a Dockerized web app using Deployment and Service YAML.
+CODE|webapp.yaml|yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: webapp }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: webapp } }
+  template:
+    metadata: { labels: { app: webapp } }
+    spec:
+      containers:
+        - name: webapp
+          image: myrepo/webapp:1.0
+          ports: [{ containerPort: 80 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: webapp-svc }
+spec:
+  type: NodePort
+  selector: { app: webapp }
+  ports: [{ port: 80, targetPort: 80 }]
+ENDCODE
+L|`kubectl apply -f webapp.yaml` → `kubectl get pods,svc` → `kubectl scale deployment webapp --replicas=5`.
+
+Q|★★★|Dec 2025 CIE · Dec 2023 Q6b|U5|6M|Pod, ReplicaSet, Deployment, Namespace, Service, PV/PVC.
+L|**Pod:** smallest unit, one or more containers sharing network/storage.
+L|**ReplicaSet:** keeps N pod replicas running. **Deployment:** manages ReplicaSets, rolling updates, rollback.
+L|**Namespace:** virtual cluster partition for teams/environments.
+L|**Service:** stable IP/DNS + load balancing to pods selected by **labels**.
+L|**PV** = storage provided by admin; **PVC** = pod's request; binding matches size + access mode.
+
+Q|★★|Jul/Aug 2025 Q4b–c|U5|6M|Kubernetes vs Docker Swarm; Helm charts.
+TH|Basis|Kubernetes|Docker Swarm
+TR|Scale & features|large clusters, autoscaling, rich API|simple, smaller clusters
+TR|Self-healing|advanced controllers|basic
+TR|Ecosystem|huge (Helm, operators, cloud)|limited
+L|**Helm** = package manager: **chart** (templates + values.yaml) → `helm install myapp ./chart` → upgrade / rollback.

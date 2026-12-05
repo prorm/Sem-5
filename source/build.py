@@ -12,6 +12,7 @@ import os, sys, time
 from pathlib import Path
 from studyos import *
 import studyos
+from lastmin import read_lastmin, lastmin_document, LASTMIN_NAMES
 
 ROOT = work.parent
 BUILD = ROOT / 'build' / 'print'
@@ -69,7 +70,18 @@ FOOTER = ('<div style="font:600 7px/1 Helvetica,Arial,sans-serif;color:#78716c;w
           'display:flex;justify-content:space-between"><span>Ramaiah Institute of Technology · Semester 5</span>'
           '<span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>')
 
-def render_pdfs(prints):
+def write_lastmin(css):
+    out = BUILD.parent / 'lastmin'
+    out.mkdir(parents=True, exist_ok=True)
+    data, tex = read_lastmin()
+    paths = {}
+    for code in codes:
+        path = out / f'{code}_lastmin.html'
+        path.write_text(lastmin_document(code, data, tex, css), encoding='utf-8')
+        paths[code] = path
+    return paths
+
+def render_pdfs(prints, lastmins={}):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -84,15 +96,17 @@ def render_pdfs(prints):
         with sync_playwright() as p:
             browser = p.chromium.launch()
             page = browser.new_page()
-            for code, path in prints.items():
+            jobs = [(c, p, PDF_NAMES[c], courses[c][0]) for c, p in prints.items()]
+            jobs += [(c, p, LASTMIN_NAMES[c], courses[c][0] + ' · LAST-MINUTE') for c, p in lastmins.items()]
+            for code, path, fname, title in jobs:
                 t = time.time()
                 page.goto(path.resolve().as_uri(), wait_until='load')
                 page.evaluate('document.fonts.ready')
                 page.emulate_media(media='print')
-                target = PDFS / PDF_NAMES[code]
+                target = PDFS / fname
                 page.pdf(path=str(target), format='A4', print_background=True, prefer_css_page_size=True,
                          outline=True, tagged=True, display_header_footer=True,
-                         header_template=HEADER.format(code=code, name=esc(courses[code][0])), footer_template=FOOTER)
+                         header_template=HEADER.format(code=code, name=esc(title)), footer_template=FOOTER)
                 done.append(code)
                 print(f'  pdf  {target.relative_to(ROOT)}  {target.stat().st_size / 1e6:.2f} MB  {time.time() - t:.1f}s')
             browser.close()
@@ -106,13 +120,16 @@ if __name__ == '__main__':
     for name in ('Semester5_CIE2_Study_Guide.html', 'index.html'):
         (ROOT / name).write_text(html, encoding='utf-8')
     prints = write_print(sps, css)
+    lastmins = write_lastmin(fonts_css() + '\n' + read('guide.css') + '\n' + read('guide.css.more') + '\n' + read('app.css'))
     n_ma = sum(len(t['mas']) for sp in sps.values() if sp['acts'] for t in sp['acts']['topics'].values())
     print(f'web  {ROOT.name}/Semester5_CIE2_Study_Guide.html + index.html | {sum(len(s["topics"]) for s in sps.values())} topics, '
           f'{n_ma} master answers, {len((ROOT / "index.html").read_bytes()):,} bytes')
     print(f'print {len(prints)} files in build/print/')
-    done = [] if '--no-pdf' in sys.argv else render_pdfs(prints)
+    done = [] if '--no-pdf' in sys.argv else render_pdfs(prints, lastmins)
     if done or (PDFS / 'manifest.js').exists():
         PDFS.mkdir(exist_ok=True)
         built = sorted(c for c in codes if (PDFS / PDF_NAMES[c]).exists())
-        (PDFS / 'manifest.js').write_text('window.PDF_MANIFEST = ' + json.dumps(built) + ';\n', encoding='utf-8')
-        print(f'pdf  manifest lists {len(built)} subject PDFs')
+        quick = sorted(c for c in codes if (PDFS / LASTMIN_NAMES[c]).exists())
+        (PDFS / 'manifest.js').write_text('window.PDF_MANIFEST = ' + json.dumps(built) + ';\n'
+                                          'window.LASTMIN_MANIFEST = ' + json.dumps(quick) + ';\n', encoding='utf-8')
+        print(f'pdf  manifest lists {len(built)} guide PDFs + {len(quick)} last-minute PDFs')

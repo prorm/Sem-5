@@ -429,6 +429,12 @@ function printSubject(code) {
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => window.print());
 }
 document.addEventListener('click', e => {
+  const quick = e.target.closest('.lm-link');
+  if (quick && !(Array.isArray(window.LASTMIN_MANIFEST) && window.LASTMIN_MANIFEST.includes(quick.dataset.code))) {
+    e.preventDefault();
+    toast('The last-minute PDF is not next to this file — open the deployed site or run build.bat.');
+    return;
+  }
   const link = e.target.closest('.pdf-link');
   if (!link) return;
   const code = link.dataset.code || current;
