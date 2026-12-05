@@ -1,0 +1,220 @@
+# CIAEC59 · detailed last-minute answers (Part B 6 + 6; Part A 6 MCQs).
+
+Q|★★★|Dec 2025 CIE Part B · Jul 2024 SEE Q4b · Dec 2023 · Jan 2023|U3|6M|What is Jenkins? Illustrate the working of Jenkins with a neat diagram and explain why it is popular in DevOps.
+DEF|**Jenkins** is an open-source **automation server** written in Java that implements **continuous integration and continuous delivery (CI/CD)**: every time code is committed, Jenkins automatically **builds, tests and (optionally) deploys** the application and reports the result.
+SKETCH|Developers commit code;Git / GitHub repository;Webhook / poll SCM triggers Jenkins;Jenkins controller (schedules jobs, UI, plugins);Agent 1: build + unit tests;Agent 2: integration tests / Docker build;Artifacts + test reports;Notify team (email / Slack) & deploy|0>1,1>2,2>3,3>4,3>5,4>6,5>6,6>7|Draw commit → repo → Jenkins controller → agents → artifacts → notification.
+PT|1|Controller (master)|Hosts the **web UI**, stores **job configurations**, manages **plugins and credentials**, **schedules builds** and distributes them to agents, and records build history.
+PT|1|Agents (nodes / slaves)|Machines that **execute the build steps** — can run different OSs/tools and many builds **in parallel** (distributed builds).
+PT|1|Working (CI cycle)|Developer pushes → **webhook** triggers a job → Jenkins **checks out** code → **compiles/builds** → runs **tests** → archives **artifacts** and publishes reports → marks build **success/failure** → notifies the team → optional **deploy** stage.
+PT|2|Why popular|**Free and open source**; **1800+ plugins** (Git, Maven, Docker, Kubernetes, Slack); **pipeline-as-code** (Jenkinsfile); **distributed builds**; works with **any language and platform**; huge community; easy installation (WAR, Docker); integrates with cloud and container tools.
+END|**Benefit of CI [1M]:** bugs are found **within minutes of the commit that introduced them**, so integration problems never pile up.
+ENDQ
+
+Q|★★★|Jul/Aug 2025 Q3b · Jul 2024 Q4b · Dec 2025 CIE|U3|6M|Explain the step-by-step process of configuring and executing a Jenkins CI job using a GitHub repository.
+DEF|A **Jenkins job (project)** is a configured, repeatable task — usually "fetch code from GitHub, build and test it". A **freestyle job** is configured through the web UI; a **pipeline job** reads a Jenkinsfile.
+SKETCH|Install Jenkins + Git & GitHub plugins;Add credentials (GitHub token);New Item → Freestyle project;Source Code Management: Git URL + branch;Build trigger: GitHub webhook / Poll SCM;Build steps: shell / Maven / npm;Post-build: archive, JUnit report, email;Build Now → Console Output|0>1,1>2,2>3,3>4,4>5,5>6,6>7|Eight boxes top-to-bottom — one line each in the answer.
+PT|1|1–2. Prepare Jenkins|Install Jenkins (port **8080**), unlock with the initial admin password, install suggested plugins plus **Git and GitHub Integration**; configure **JDK/Maven/Node** in Global Tool Configuration; add **GitHub credentials** (personal access token).
+PT|1|3–4. Create the job and connect the repo|Dashboard → **New Item** → name → **Freestyle project** → **Source Code Management: Git** → repository URL `https://github.com/user/app.git`, credentials, branch `*/main`.
+PT|1|5. Build triggers|Tick **"GitHub hook trigger for GITScm polling"** and add a webhook in GitHub (Settings → Webhooks → `http://<jenkins>/github-webhook/`), or use **Poll SCM** with a cron like `H/5 * * * *`.
+PT|1|6–7. Build and post-build actions|**Build step:** Execute shell `npm install && npm test` or Invoke Maven `clean package`. **Post-build:** Archive artifacts (`target/*.jar`), Publish JUnit test results, E-mail notification.
+PT|1|8. Execute and verify|Click **Build Now** (or push a commit); watch **Build History**; open **Console Output** for logs; blue/green = success, red = failure; fix and rebuild.
+END|**Tip [1M]:** for versioned configuration, convert the job to a **Pipeline** with a **Jenkinsfile** in the repo.
+ENDQ
+
+Q|★★★|Dec 2025 CIE · Jan 2026 SEE|U3|6M|Differentiate a Freestyle job and a Pipeline job; write a declarative Jenkinsfile for a build–test–deploy pipeline.
+DEF|A **Pipeline** in Jenkins is a suite of plugins that defines the entire CI/CD process **as code** in a text file called the **Jenkinsfile**, stored in the project repository. It is made of **stages**, each with **steps**.
+SKETCH|Checkout;Build;Test;Package / Docker image;Deploy|0>1,1>2,2>3,3>4|Draw the stage view as five connected boxes (the "Stage View" in Jenkins).
+CODE|Jenkinsfile (declarative) [3M]|groovy
+pipeline {
+  agent any
+  environment { IMAGE = 'myorg/webapp:${BUILD_NUMBER}' }
+  stages {
+    stage('Checkout') { steps { git branch: 'main', url: 'https://github.com/myorg/webapp.git' } }
+    stage('Build')    { steps { sh 'npm ci' } }
+    stage('Test')     { steps { sh 'npm test' } }
+    stage('Package')  { steps { sh 'docker build -t $IMAGE .' } }
+    stage('Deploy')   { when { branch 'main' } steps { sh 'kubectl apply -f k8s/' } }
+  }
+  post {
+    success { echo 'Pipeline succeeded' }
+    failure { mail to: 'team@example.com', subject: 'Build failed', body: "See ${BUILD_URL}" }
+  }
+}
+ENDCODE
+TT|Freestyle vs Pipeline [2M]
+TH|Basis|Freestyle job|Pipeline job
+TR|Configuration|web UI forms|code (Jenkinsfile) in the repo
+TR|Version control|not versioned|versioned and reviewed with the code
+TR|Complexity|simple, single build|multi-stage, parallel, conditional
+TR|Resilience|restarts from scratch|survives controller restarts, can pause for input
+TR|Visualization|build log only|stage view / Blue Ocean
+END|**Structure keywords [1M]:** `pipeline` → `agent` → `stages` → `stage` → `steps`, plus `post`, `environment`, `when`.
+ENDQ
+
+Q|★★★|Dec 2025 CIE · Sep 2025 Q2c · Jul/Aug 2025 Q2b · Jan 2023 Q2b|U4|6M|What is Ansible? Explain the Ansible architecture and workflow with a neat diagram, and the reasons for using it in DevOps.
+DEF|**Ansible** is an open-source **configuration management, application deployment and orchestration tool**. It is **agentless** — it connects to managed machines over **SSH** and pushes small programs called **modules**, described in human-readable **YAML playbooks**.
+SKETCH|User / admin;Control node: Ansible engine;Inventory (hosts, groups);Playbooks (YAML);Modules & plugins;SSH;Managed node 1 (web);Managed node 2 (db);Managed node 3 (cache)|0>1,2>1,3>1,4>1,1>5,5>6,5>7,5>8|Control node in the middle fed by inventory, playbooks, modules; SSH arrows out to three managed nodes.
+PT|1|Control node|Machine where Ansible is installed (Linux) and from which playbooks are run.
+PT|1|Managed nodes|Servers being configured; need only **SSH and Python** — **no agent** to install.
+PT|1|Inventory, playbooks, modules|**Inventory** lists hosts and groups; **playbook** = ordered **plays → tasks**; each task calls a **module** (apt, yum, copy, service, user); **plugins** extend connection/logging.
+PT|1|Workflow|Read inventory → parse playbook → connect via **SSH** → copy module → execute → collect **JSON result** → remove module → report **ok / changed / failed** per host.
+PT|1|Why use it in DevOps|**Simple YAML**, **agentless**, **idempotent** (safe to rerun), **push-based**, large module library, **Infrastructure as Code** (consistent environments), integrates with Jenkins, cloud and containers.
+END|**Example [1M]:** one command `ansible-playbook -i inventory site.yml` configures 50 web servers identically in minutes.
+ENDQ
+
+Q|★★★|Jul 2024 SEE Q1b · Dec 2023 Q2b|U4|6M|List the benefits of IaC. Write an Ansible playbook that installs Nginx and restarts it, explaining handlers and idempotency.
+DEF|**Infrastructure as Code (IaC)** manages servers and configuration through **machine-readable files under version control** instead of manual steps. An **Ansible playbook** is an IaC file that declares the **desired state** of hosts.
+PT|1|Benefits of IaC|**Consistency** (no configuration drift), **speed and automation**, **version control** and code review, **repeatability** across dev/test/prod, **documentation** in code, easy **rollback** and disaster recovery.
+CODE|nginx.yml [3M]|yaml
+---
+- name: Install and configure Nginx
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+    - name: Copy site configuration
+      template:
+        src: site.conf.j2
+        dest: /etc/nginx/sites-available/default
+      notify: Restart nginx
+    - name: Ensure nginx is started and enabled
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted
+ENDCODE
+OUT|ansible-playbook -i inventory nginx.yml  →  PLAY RECAP: web1 ok=4 changed=3
+PT|1|Handlers|Special tasks run **only when notified** by a task that reports **changed**, and **once at the end** of the play — so nginx restarts only if the config actually changed.
+PT|1|Idempotency|Modules check the current state first: running the playbook again reports **ok, changed=0** — the system is already in the desired state. Use `--check` for a dry run and `--diff` to see changes.
+ENDQ
+
+Q|★★★|Jun/Jul 2026 Q1a, Q2b · Sep 2025 Q1a · Jul 2024 Q2c|U4|6M|Why is an inventory file necessary in Ansible? Explain inventory types and securing data with Ansible Vault.
+DEF|The **inventory** is the list of **managed hosts** (IP addresses or hostnames) organized into **groups**, with optional variables. Ansible uses it to know **which machines to target** and how to connect. **Ansible Vault** encrypts sensitive data (passwords, keys) used in playbooks.
+CODE|inventory.ini [1M]|ini
+[webservers]
+web1 ansible_host=192.168.1.10
+web2 ansible_host=192.168.1.11
+
+[dbservers]
+db1 ansible_host=192.168.1.20 ansible_user=ubuntu
+
+[prod:children]
+webservers
+dbservers
+ENDCODE
+PT|1|Why necessary|Without an inventory (or with a wrong group name) the `hosts:` line matches **no machines**, so the playbook "runs successfully" but **changes nothing**. It also stores connection details and **group/host variables**.
+PT|1|Types of inventory|**Static** — INI or YAML file written by hand; **dynamic** — script/plugin that fetches hosts from **AWS EC2, Azure, GCP**; **host_vars / group_vars** folders for per-host/group variables; default `/etc/ansible/hosts`.
+TT|Ansible Vault commands [2M]
+TH|Command|Purpose
+TR|`ansible-vault create secrets.yml`|create a new encrypted file
+TR|`ansible-vault encrypt vars.yml`|encrypt an existing file (AES-256)
+TR|`ansible-vault decrypt vars.yml`|decrypt back to plain text
+TR|`ansible-vault view / edit secrets.yml`|read or edit without decrypting on disk
+TR|`ansible-vault rekey secrets.yml`|change the vault password
+PT|1|Using vault in playbooks|Reference the file with `vars_files: [secrets.yml]` and run `ansible-playbook site.yml --ask-vault-pass` (or `--vault-password-file ~/.vault_pass`); variables like `{{ db_password }}` are decrypted only in memory.
+ENDQ
+
+Q|★★★|Jan 2023 Q1c · 2024 syllabus|U4|6M|With an example explain how you improve playbooks with roles; explain Ansible Galaxy.
+DEF|A **role** is a way to **organize playbook content into a standard, reusable directory structure** — tasks, handlers, variables, templates and files for one purpose (e.g. "nginx" or "mysql"). **Ansible Galaxy** is the public hub (and CLI) for sharing and downloading roles and collections.
+SKETCH|roles/nginx/;tasks/main.yml;handlers/main.yml;templates/ (Jinja2 .j2);files/;vars/main.yml;defaults/main.yml;meta/main.yml (dependencies)|0>1,0>2,0>3,0>4,0>5,0>6,0>7|Draw the role directory tree — each folder is a mark.
+PT|1|Create a role|`ansible-galaxy init nginx` generates the skeleton; put install/config tasks in `tasks/main.yml`, restart handler in `handlers/main.yml`, default port in `defaults/main.yml`.
+CODE|site.yml using roles [1M]|yaml
+- hosts: webservers
+  become: yes
+  roles:
+    - common
+    - nginx
+- hosts: dbservers
+  become: yes
+  roles:
+    - { role: mysql, mysql_root_password: "{{ vault_db_pass }}" }
+ENDCODE
+PT|1|Benefits|**Reuse** across projects, **short readable** top-level playbooks, **separation of concerns**, independent **testing** (Molecule), easy **sharing** through Galaxy, variable precedence via defaults/vars.
+PT|1|Ansible Galaxy|`ansible-galaxy install geerlingguy.mysql` downloads a community role; `requirements.yml` lists roles for a project; `ansible-galaxy collection install community.general` installs collections.
+END|**Conclusion [1M]:** roles turn one long playbook into **modular building blocks** that a team can version and reuse.
+ENDQ
+
+Q|★★★|Jun/Jul 2026 Q3a · Sep 2025 Q4a · Jul/Aug 2025 Q3c · Jul 2024 Q5c · Jan 2023 Q5c|U5|6M|With a neat diagram, explain the Kubernetes architecture — API server, scheduler, controller manager, etcd and worker-node components.
+DEF|**Kubernetes (K8s)** is an open-source **container orchestration platform** that automates **deployment, scaling, load balancing and self-healing** of containerized applications across a **cluster** of machines. A cluster has a **control plane** and **worker nodes**.
+SKETCH|kubectl / UI / CI;API server (kube-apiserver);etcd (cluster state);Scheduler;Controller manager;Worker node 1: kubelet · kube-proxy · runtime → Pods;Worker node 2: kubelet · kube-proxy · runtime → Pods|0>1,1>2,1>3,1>4,1>5,1>6|Control plane box (API server, etcd, scheduler, controller manager) on top; two worker-node boxes below.
+PT|1|API server|The **front end of the control plane**; every request (kubectl, other components) goes through its **REST API**; it authenticates, validates and stores objects in etcd.
+PT|1|etcd|Consistent, distributed **key–value store** holding the **entire cluster state** (desired and current); back it up.
+PT|1|Scheduler|Watches for **new pods with no node** and selects the best node based on **resource requests, affinity, taints/tolerations**.
+PT|1|Controller manager|Runs **control loops** that make the **actual state match the desired state** — ReplicaSet/Deployment, Node, Endpoint, Job controllers (e.g. recreates a crashed pod).
+PT|1|Worker node components|**kubelet** — agent that starts pods and reports health; **kube-proxy** — network rules for Services; **container runtime** (containerd, CRI-O) — runs containers.
+END|**Orchestration in action [1M]:** you declare "3 replicas"; if one pod dies the controller notices 2/3, the scheduler places a new pod, and the Service only sends traffic to Ready pods — **self-healing**.
+ENDQ
+
+Q|★★★|Jul/Aug 2025 Q4a · Jul 2024 Q6a · Dec 2023 Q6c|U5|6M|Describe the steps to deploy a Dockerized web application on Kubernetes using Deployment and Service YAML files.
+DEF|A **Deployment** declares the desired pods (image, replicas) and manages rolling updates through ReplicaSets; a **Service** gives those pods a **stable network endpoint** and load balancing. Both are written as YAML manifests and applied with **kubectl**.
+SKETCH|Dockerfile → docker build;docker push to registry (Docker Hub);Write Deployment + Service YAML;kubectl apply -f webapp.yaml;Deployment → ReplicaSet → 3 Pods;Service (NodePort) routes traffic to pods;Browser → nodeIP:30080|0>1,1>2,2>3,3>4,4>5,5>6|Draw image build → registry → YAML → cluster objects → user.
+CODE|webapp.yaml [3M]|yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp
+  labels: { app: webapp }
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: webapp }
+  template:
+    metadata:
+      labels: { app: webapp }
+    spec:
+      containers:
+        - name: webapp
+          image: myorg/webapp:1.0
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-svc
+spec:
+  type: NodePort
+  selector: { app: webapp }
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
+ENDCODE
+PT|1|Commands|`kubectl apply -f webapp.yaml` → `kubectl get deployments,pods,svc` → `kubectl describe pod <name>` → `kubectl logs <pod>` → scale `kubectl scale deployment webapp --replicas=5` → update `kubectl set image deployment/webapp webapp=myorg/webapp:1.1` → `kubectl rollout undo deployment/webapp`.
+PT|1|Key points|The Service **selector must match the pod labels**; four top-level keys **apiVersion, kind, metadata, spec** are mandatory; `containerPort` is the port the app listens on.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Part A/B · Dec 2023 Q6b · Jul 2024 Q5c|U5|6M|Explain the key Kubernetes objects: Pod, ReplicaSet, Deployment, Namespace, Service types and PV/PVC.
+DEF|Kubernetes **objects** are persistent entities that describe the **desired state** of the cluster — what containers run, how many, how they are reached and where data is stored.
+SKETCH|Namespace: dev;Deployment;ReplicaSet;Pod 1;Pod 2;Service (ClusterIP / NodePort / LoadBalancer);PersistentVolumeClaim → PersistentVolume|0>1,1>2,2>3,2>4,5>3,5>4,3>6|Deployment → ReplicaSet → Pods inside a namespace; Service points to pods; a pod mounts a PVC bound to a PV.
+PT|1|Pod|**Smallest deployable unit**; one or more containers sharing **network (one IP) and storage volumes**; ephemeral — replaced, not repaired.
+PT|1|ReplicaSet and Deployment|**ReplicaSet** keeps the specified **number of pod replicas** running. **Deployment** manages ReplicaSets and provides **rolling updates, rollback and scaling** — the object you normally create.
+PT|1|Namespace|A **virtual cluster** inside the physical cluster, separating teams/environments (dev, test, prod) with their own names, quotas and access rules.
+PT|1|Service types|**ClusterIP** (default, internal only), **NodePort** (exposes a port 30000–32767 on every node), **LoadBalancer** (cloud load balancer, external IP). Services select pods by **labels**.
+PT|1|PV and PVC|**PersistentVolume** = storage provisioned by the admin or a **StorageClass**; **PersistentVolumeClaim** = a pod's **request** for size and access mode (ReadWriteOnce). Kubernetes **binds** a matching PV to the PVC; data survives pod restarts.
+END|**Also [1M]:** **Job** runs pods to completion (batch); **ConfigMap/Secret** inject configuration; **DaemonSet** runs one pod per node.
+ENDQ
+
+Q|★★|Jul/Aug 2025 Q4b, Q4c · Jan 2023 Q6b · Dec 2023 Q5b|U5|6M|Justify why Kubernetes is preferred over Docker Swarm in enterprises; define Helm and explain Helm charts.
+DEF|**Docker Swarm** is Docker's built-in, simpler orchestrator; **Kubernetes** is a more powerful, extensible orchestrator. **Helm** is the **package manager for Kubernetes**: it bundles all the YAML manifests of an application into a reusable, versioned **chart**.
+TT|Kubernetes vs Docker Swarm [3M]
+TH|Basis|Kubernetes|Docker Swarm
+TR|Scalability|very large clusters, auto-scaling (HPA)|smaller clusters, manual scaling
+TR|Self-healing & updates|advanced controllers, rolling update + rollback|basic restart and rolling update
+TR|Networking & storage|rich Services, Ingress, CSI storage, PV/PVC|simpler overlay network, limited storage
+TR|Ecosystem|huge — Helm, operators, managed EKS/AKS/GKE|limited
+TR|Learning curve|steeper|easy
+SKETCH|Helm chart: Chart.yaml · values.yaml · templates/;helm install myapp ./chart;Rendered manifests → Kubernetes API;Release v1 → helm upgrade → v2 · helm rollback|0>1,1>2,2>3|Draw chart → install → cluster → release history.
+PT|1|Chart structure|`Chart.yaml` (name, version), **`values.yaml`** (default configurable values), **`templates/`** (Deployment, Service YAML with `{{ .Values.replicaCount }}` placeholders).
+PT|1|Procedure|`helm create myapp` → edit values → `helm install myapp ./myapp` → `helm list` → `helm upgrade myapp ./myapp --set image.tag=1.1` → `helm rollback myapp 1`; public charts via `helm repo add` and `helm install bitnami/mysql`.
+END|**Advantages of AKS / managed K8s [1M]:** the cloud provider runs the control plane, upgrades and scaling; you pay only for worker nodes.
+ENDQ

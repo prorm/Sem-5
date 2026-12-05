@@ -1,0 +1,220 @@
+# CIE554 · detailed last-minute answers (15-mark questions, 5-mark parts).
+
+Q|★★★|Jan 2026 SEE Q8a, Q7b · Jun 2025 SEE Q5a · 2023 Q5d|U3|8M|Explain the Node.js architecture with a neat diagram. Compare a Node.js server with a traditional web server.
+DEF|**Node.js** is an open-source, cross-platform **JavaScript runtime built on Google's V8 engine**. It uses a **single-threaded, event-driven, non-blocking I/O model**, which makes it lightweight and efficient for data-intensive, real-time applications.
+SKETCH|Clients send requests;Event queue;Event loop (single thread, V8);Non-blocking task → callback → response;Blocking I/O (file, DB, DNS, crypto) → libuv thread pool;Callback pushed back to event queue|0>1,1>2,2>3,2>4,4>5|Draw clients on the left, event queue, a circular event loop, and the libuv thread pool on the right.
+PT|1|V8 engine|Compiles JavaScript to fast **machine code**; executes the application code on the **main thread**.
+PT|1|Event queue and event loop|Incoming requests and completed callbacks are placed in the **event queue**; the **event loop** picks them one by one. Simple requests are answered immediately; it never waits for I/O.
+PT|1|libuv and thread pool|**libuv** (C library) provides the event loop and a **thread pool (default 4 threads)** for blocking operations — file system, DNS, compression, crypto. When the work finishes its **callback** is queued for the loop.
+PT|1|Non-blocking I/O|Functions like `fs.readFile` return immediately and deliver results via callbacks/promises, so one thread can serve **thousands of concurrent connections**.
+TT|Node.js vs traditional server [3M]
+TH|Basis|Traditional (Apache, IIS)|Node.js
+TR|Request handling|**one thread per request** from a thread pool|single thread + event loop
+TR|I/O|blocking — thread waits|non-blocking, callbacks / promises
+TR|Memory|more threads ⇒ more memory|low memory per connection
+TR|Scalability|limited by available threads|high concurrency for I/O-bound work
+TR|Best for|CPU-heavy, traditional sites|APIs, chat, streaming, real-time apps
+END|**Limitation [1M]:** CPU-intensive work (image processing, large loops) blocks the single thread — offload to **worker threads** or another service.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q8a, Q7c · Jun 2025 SEE Q5b|U3|8M|Write a Node.js program to create a web server (GET and POST without Express) and explain the HTTP request–response cycle.
+DEF|Node's built-in **`http` module** creates a server with `http.createServer(callback)`. For every request the server emits a **`request` event** and calls the callback with a **request object (req)** — method, URL, headers, body stream — and a **response object (res)** used to send status, headers and body.
+SKETCH|Client (browser) sends HTTP request;Server emits 'request' event;Handler reads req.method, req.url;Body arrives as 'data' chunks → 'end';res.writeHead(status, headers);res.end(body) → response to client|0>1,1>2,2>3,3>4,4>5|Draw the cycle left to right; mark events 'request', 'data', 'end'.
+CODE|server.js · plain Node (GET + POST) [3M]|javascript
+const http = require('http');
+const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<form method="POST" action="/student"><input name="name"><button>Send</button></form>');
+  } else if (req.method === 'POST' && req.url === '/student') {
+    let body = '';
+    req.on('data', chunk => body += chunk);           // body arrives in chunks
+    req.on('end', () => {
+      const data = new URLSearchParams(body);
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(`Hello ${data.get('name')}`);
+    });
+  } else {
+    res.writeHead(404); res.end('Not found');
+  }
+});
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
+ENDCODE
+OUT|GET / shows the form; submitting "Asha" → "Hello Asha"
+PT|1|Request phase|Client opens a TCP connection and sends method, URL, headers (and body for POST). Node parses it and emits **`request`**.
+PT|1|Processing phase|Handler routes on **method + URL**; POST bodies are streamed via **`data`** events and completed on **`end`**; asynchronous work (DB, file) runs without blocking other requests.
+PT|1|Response phase|`res.writeHead()` sets **status code** (200, 404) and headers; `res.write()` streams parts; **`res.end()`** finishes and sends the response; the connection may be kept alive.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q8b · 2023 Q6d|U3|6M|Explain events and event-driven programming in Node.js using the events module.
+DEF|In **event-driven programming** the flow of the program is decided by **events** — user actions, completed I/O, messages. Node's **`events` module** provides the **EventEmitter** class: objects **emit** named events and **listeners** registered for those events are called.
+SKETCH|Create EventEmitter;Register listener: on('order', fn);Emit event: emit('order', data);Listeners run synchronously in order;Output|0>1,1>2,2>3,3>4|Emitter in the middle, listeners hanging off it.
+CODE|events.js [2M]|javascript
+const EventEmitter = require('events');
+class Shop extends EventEmitter {}
+const shop = new Shop();
+shop.on('order', (item, qty) => console.log(`Packing ${qty} x ${item}`));
+shop.once('order', () => console.log('First order of the day!'));
+shop.emit('order', 'laptop', 2);
+shop.emit('order', 'mouse', 1);
+ENDCODE
+OUT|Packing 2 x laptop / First order of the day! / Packing 1 x mouse
+PT|1|Key methods|**on / addListener** (register), **once** (run only first time), **emit** (trigger with arguments), **removeListener / off**, **listenerCount**.
+PT|1|Where Node uses it|HTTP servers (`request`), streams (`data`, `end`, `error`), `process` (`exit`) — almost every core object is an EventEmitter.
+PT|1|Benefit|Loose coupling: the emitter does not need to know who listens; fits the **non-blocking** event loop.
+ENDQ
+
+Q|★★★|Jun 2025 SEE Q6a · 2023 Q5c, Q6c|U3|6M|Explain the role of npm and package.json; create a sample project structure and describe dependency management.
+DEF|**npm (Node Package Manager)** is the default package manager for Node.js — a **command-line tool** and an **online registry** of open-source packages. **package.json** is the project's **manifest file** describing its metadata, scripts and dependencies.
+SKETCH|student-app/;package.json + package-lock.json;index.js (entry point);routes/ · models/ · public/;node_modules/ (installed packages, git-ignored);.env (secrets)|0>1,0>2,0>3,0>4,0>5|Draw the folder tree.
+CODE|package.json [2M]|json
+{
+  "name": "student-app",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": { "start": "node index.js", "dev": "nodemon index.js", "test": "jest" },
+  "dependencies": { "express": "^4.19.2", "mongodb": "^6.8.0" },
+  "devDependencies": { "nodemon": "^3.1.0", "jest": "^29.7.0" }
+}
+ENDCODE
+PT|1|npm commands|`npm init -y` (create package.json), `npm install express` (add dependency), `npm install -D nodemon` (dev dependency), `npm run dev`, `npm update`, `npm uninstall`.
+PT|1|Dependency management|**dependencies** are needed at runtime; **devDependencies** only for development/testing. **Semantic versioning** `^4.19.2` allows minor/patch updates. **package-lock.json** records the **exact installed versions** so every machine gets the same tree; `npm ci` installs from it.
+PT|1|Scripts|Custom commands in "scripts", e.g. a palindrome check: `"palin": "node palindrome.js 121"` run with `npm run palin`.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q7a|U3|8M|Write a CRUD application in Node.js that performs Create, Read, Update and Delete operations on a JSON file.
+DEF|The **`fs` (file system) module** lets Node read and write files. A JSON file can act as a tiny database: **read** it, **parse** it into an array, modify the array and **write it back** with `JSON.stringify`.
+SKETCH|students.json;readFileSync + JSON.parse → array;Create: push · Read: find/filter · Update: map · Delete: filter;JSON.stringify + writeFileSync|0>1,1>2,2>3,3>0|Draw read → modify → write back as a loop.
+CODE|crud.js [5M]|javascript
+const fs = require('fs');
+const FILE = 'students.json';
+const load = () => fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : [];
+const save = (data) => fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
+
+function create(student) { const d = load(); d.push(student); save(d); }
+function read(usn) { return usn ? load().find(s => s.usn === usn) : load(); }
+function update(usn, changes) { save(load().map(s => s.usn === usn ? { ...s, ...changes } : s)); }
+function remove(usn) { save(load().filter(s => s.usn !== usn)); }
+
+create({ usn: '1MS24CI001', name: 'Asha', cgpa: 9.1 });
+create({ usn: '1MS24CI002', name: 'Ravi', cgpa: 8.4 });
+update('1MS24CI002', { cgpa: 8.8 });
+remove('1MS24CI001');
+console.log(read());
+ENDCODE
+OUT|[ { usn: '1MS24CI002', name: 'Ravi', cgpa: 8.8 } ]
+PT|1|Async version|For servers use **`fs.promises`** (`await readFile`, `await writeFile`) so file I/O does not block the event loop.
+PT|1|Error handling|Wrap parsing in **try/catch** (corrupt JSON), check the record exists before update/delete, and return proper messages.
+ENDQ
+
+Q|★★★|Jun 2025 SEE Q6b · 2023 Q7c, Q8c, Q8c|U4|8M|Describe the features of Express.js and middleware; implement GET and POST routes.
+DEF|**Express.js** is a **minimal, fast web framework for Node.js** that simplifies routing, middleware, request parsing and responses for building web applications and **REST APIs**.
+SKETCH|Request;express.json() (body parser);Logger / auth middleware (req, res, next);Route handler app.get / app.post;Error-handling middleware (err, req, res, next);Response|0>1,1>2,2>3,3>4,4>5|Middleware pipeline: each box calls next().
+PT|1|Features|**Routing** by method and path, **middleware** chain, easy **request/response helpers** (`res.json`, `res.status`), **template engines** (EJS, Pug), **static files** (`express.static`), **error handling**, huge ecosystem.
+PT|1|Middleware|A function **(req, res, next)** that can read/modify the request, end the response, or call **next()**. Registered with **`app.use()`** — application-level, router-level, built-in, third-party (cors, morgan) and error-handling middleware.
+CODE|app.js — GET and POST with validation [3M]|javascript
+const express = require('express');
+const app = express();
+app.use(express.json());                               // parse JSON body
+app.use((req, res, next) => { console.log(req.method, req.url); next(); });  // logger
+const students = [];
+app.get('/students', (req, res) => res.json(students));
+app.post('/students', (req, res) => {
+  const { usn, name, marks } = req.body;
+  if (!name || marks < 0 || marks > 100) return res.status(400).json({ error: 'Invalid name/marks' });
+  students.push({ usn, name, marks });
+  res.status(201).json({ message: 'Student added', usn });
+});
+app.listen(3000, () => console.log('API on port 3000'));
+ENDCODE
+END|**Test [1M]:** `POST /students` with `{"usn":"1MS24CI001","name":"Asha","marks":92}` → 201 Created; `GET /students` → the array.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q9a–b, Q10a · July 2024 SEE Q1c|U4|8M|Compare SQL and NoSQL databases. Explain MongoDB's document model — databases, collections, documents and indexing.
+DEF|**SQL databases** store data in **tables with a fixed schema** and use SQL with joins. **NoSQL databases** such as **MongoDB** store data as flexible **JSON-like documents (BSON)** without a fixed schema and scale horizontally.
+SKETCH|MongoDB server;Database: college;Collection: students;Document: { _id, usn, name, marks: [..], address: {..} };Index on usn (B-tree)|0>1,1>2,2>3,2>4|Draw server → database → collection → documents, with an index beside the collection.
+TT|SQL vs NoSQL [3M]
+TH|Basis|SQL (MySQL, PostgreSQL)|NoSQL (MongoDB)
+TR|Data model|rows and columns in tables|documents, key-value, graph, column
+TR|Schema|fixed, defined first|flexible, can differ per document
+TR|Relationships|foreign keys + joins|embedding or references ($lookup)
+TR|Scaling|vertical (bigger server)|horizontal (sharding)
+TR|Transactions|strong ACID|ACID per document, multi-document available
+TR|Best for|banking, structured data|big data, real-time, evolving apps
+PT|1|Document model|A **document** is a set of field–value pairs stored as **BSON**, with a unique **`_id`**; it can hold **arrays and nested documents**, so related data is read in one query. Documents are grouped into **collections**; collections into **databases**.
+PT|1|Schema-less trade-off|Flexibility allows fast changes and varied records, but **data integrity** must be enforced by the application, **Mongoose schemas** or MongoDB **schema validation**.
+PT|1|Indexing and retrieval|Indexes (`createIndex({usn: 1})`) avoid full collection scans; queries use **operators** (`$gt`, `$in`), **projection**, sort and the **aggregation pipeline**; **replica sets** give fault tolerance.
+END|**Why MongoDB in modern apps [1M]:** JSON maps naturally to JavaScript in the MERN stack, horizontal scaling, and quick schema evolution.
+ENDQ
+
+Q|★★★|Jun 2025 SEE Q7a, Q7b, Q8b · Jan 2026 SEE Q10b|U4|8M|Develop a Node.js application that connects to MongoDB (local or Atlas) and performs CRUD using async/await.
+DEF|The official **MongoDB Node.js driver** provides a **MongoClient** to connect using a **connection string**, select a database and collection, and run **CRUD methods** that return **promises** — so we use **async/await with try/catch**.
+SKETCH|Node app (MongoClient);Connection string (.env) — local mongodb://localhost:27017 or Atlas mongodb+srv://;MongoDB server / Atlas cluster;Database college → collection students|0>1,1>2,2>3|Draw app → connection string → server → collection.
+CODE|mongo-crud.js [4M]|javascript
+require('dotenv').config();
+const { MongoClient } = require('mongodb');
+const client = new MongoClient(process.env.MONGO_URI);
+async function run() {
+  try {
+    await client.connect();
+    const students = client.db('college').collection('students');
+    await students.insertOne({ usn: '1MS24CI001', name: 'Asha', cgpa: 9.1 });        // Create
+    const top = await students.find({ cgpa: { $gt: 8 } }).toArray();                // Read
+    console.log(top);
+    await students.updateOne({ usn: '1MS24CI001' }, { $set: { cgpa: 9.3 } });       // Update
+    await students.deleteOne({ usn: '1MS24CI001' });                                  // Delete
+  } catch (err) {
+    console.error('DB error:', err.message);
+  } finally {
+    await client.close();
+  }
+}
+run();
+ENDCODE
+PT|1|Atlas vs local|**Local:** install MongoDB server, connect to `localhost:27017`, you manage backups. **Atlas:** cloud-hosted cluster — create cluster → database user → **network access (IP whitelist)** → copy `mongodb+srv://` string into **.env** — with automatic backups, replication and scaling.
+PT|2|Async issues and fixes|Forgetting `await` (operations run out of order), **unhandled promise rejections**, race conditions on concurrent updates, connection leaks. Fix with **async/await + try/catch/finally**, `Promise.all` for independent operations, atomic operators like **`$inc`**, and a single shared client.
+ENDQ
+
+Q|★★★|Jun 2025 SEE Q9a|U5|8M|Explain how authentication and role-based authorization are implemented in a MERN application.
+DEF|**Authentication** verifies **who the user is** (login with credentials); **authorization** decides **what an authenticated user may access** (admin vs user dashboards). MERN apps commonly use **bcrypt** for password hashing and **JWT (JSON Web Tokens)** for stateless sessions.
+SKETCH|React: register / login form;Express: hash password with bcrypt, store in MongoDB;Login: compare hash → sign JWT {id, role};React stores token, sends Authorization: Bearer token;Middleware verifies JWT + checks role;Protected route / dashboard|0>1,1>2,2>3,3>4,4>5|Draw the 6-step flow across React → Express → MongoDB.
+PT|1|Registration|Password is hashed: `await bcrypt.hash(password, 10)`; user saved with a **role** field (default "user"). Plain passwords are never stored.
+PT|1|Login and token|`bcrypt.compare` checks the password; on success the server signs `jwt.sign({ id, role }, SECRET, { expiresIn: '1h' })` and returns it.
+CODE|auth middleware [3M]|javascript
+const jwt = require('jsonwebtoken');
+const protect = (...roles) => (req, res, next) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Login required' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    if (roles.length && !roles.includes(req.user.role)) return res.status(403).json({ error: 'Forbidden' });
+    next();
+  } catch { res.status(401).json({ error: 'Invalid or expired token' }); }
+};
+app.get('/api/admin/stats', protect('admin'), getStats);
+app.get('/api/profile', protect('admin', 'user'), getProfile);
+ENDCODE
+PT|1|React side|Store token (memory or httpOnly cookie), attach it to API calls, and use **protected routes** that redirect to login; show admin dashboard only when role = admin (but **always enforce on the server**).
+PT|1|Security practices|HTTPS, short token expiry + refresh tokens, **httpOnly cookies** against XSS, rate-limit login, validate input, keep secrets in **.env**.
+ENDQ
+
+Q|★★★|Jun 2025 SEE Q9b, Q10b|U5|8M|Explain the CI/CD pipeline for deploying a MERN application, and distributed Git workflows with feature branches and pull requests.
+DEF|**CI/CD** automates building, testing and deploying every change. **Git** is a **distributed version-control system**: every developer has a full copy of the repository, and teams collaborate through **branches and pull requests** on GitHub.
+SKETCH|Developer: feature branch + commits;git push to GitHub;Pull request + code review;CI (GitHub Actions): install, lint, test, build React;Merge to main;CD: deploy API (Render/EC2) + React (Vercel) + MongoDB Atlas;Monitor logs & rollback|0>1,1>2,2>3,3>4,4>5,5>6|Draw the pipeline left to right; CI fails ⇒ PR blocked.
+CODE|.github/workflows/ci.yml [2M]|yaml
+name: mern-ci
+on: { pull_request: { branches: [main] }, push: { branches: [main] } }
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && npm test --prefix server
+      - run: npm ci && npm run build --prefix client
+ENDCODE
+PT|1|Git workflows|**Centralized** (everyone pushes to main), **feature-branch** (one branch per feature, merged by PR), **Gitflow** (main, develop, feature, release, hotfix branches), **forking** (contributors fork and send PRs — open source).
+PT|1|Feature branching + pull requests|`git checkout -b feature/login` → commit → `git push origin feature/login` → open **PR** → reviewers comment, **CI checks** run → approve → **merge** (squash/rebase) → delete branch. Protects main and spreads knowledge.
+PT|1|Deployment details|Environment variables (MONGO_URI, JWT_SECRET) stored as **CI/CD secrets**; build React to static files; run the API with a process manager or container; health checks and **rollback** to the previous release.
+ENDQ

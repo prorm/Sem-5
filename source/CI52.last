@@ -1,0 +1,176 @@
+# CI52 · detailed last-minute answers. Q|stars|seen-in|unit|marks|question, then master-answer parts, ENDQ.
+
+Q|★★★|Dec 2025 CIE Q2a · Jan 2026 SEE Q5b · 5 more papers|U3|5M|Describe the PEAS specification and the characteristics of the Wumpus World.
+DEF|The **Wumpus World** is a cave of **4 × 4 rooms** used to study a **knowledge-based agent**. The agent must find the **gold** and climb out without falling into a **pit** or being eaten by the **Wumpus**, using only local percepts and logical reasoning.
+GRID|S;;B;P|W;S B G;P;B|S;;B;|A;B;P;B|Draw the 4×4 grid with [1,1] at bottom-left (agent A); mark one W, two/three P, one G, then write S/B next to them.
+PT|1|Performance measure|**+1000** for climbing out of the cave with the gold, **−1000** for falling into a pit or being eaten, **−1** for every action taken and **−10** for using the single arrow. The game ends when the agent dies or climbs out.
+PT|1|Environment|A **4 × 4 grid** of rooms. The agent always starts in **[1,1] facing right**. The Wumpus and the gold are placed randomly (not in [1,1]); every other square has a pit with **probability 0.2**. The agent has **one arrow**.
+PT|1|Actuators|**Forward**, **TurnLeft**, **TurnRight** (by 90°), **Grab** (pick up gold in the same square), **Shoot** (fire the arrow in the facing direction), **Climb** (leave the cave from [1,1]).
+PT|1|Sensors|Five-element percept **[Stench, Breeze, Glitter, Bump, Scream]**: **Stench** in squares adjacent to the Wumpus, **Breeze** adjacent to a pit, **Glitter** where the gold is, **Bump** when walking into a wall, **Scream** everywhere when the Wumpus is killed.
+TT|Characteristics of the environment
+TH|Property|Wumpus World|Reason
+TR|Observable|Partially|agent senses only its current square
+TR|Deterministic|Yes|outcomes of actions are exactly specified
+TR|Episodic / Sequential|Sequential|rewards come only after many actions
+TR|Static|Yes|Wumpus and pits do not move
+TR|Discrete|Yes|finite squares, actions and percepts
+TR|Agents|Single|the Wumpus does not act
+END|**Conclusion [1M]:** because the environment is partially observable, the agent must **remember percepts in a knowledge base and infer** which squares are safe — this is why Wumpus World is the standard example for logical agents.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q5a, Q6b · Feb 2025 Q3a · Feb 2024 SEE Q3b|U3|6M|Represent the Wumpus World knowledge in propositional logic and infer which squares are safe.
+DEF|In propositional logic each fact about a square is a **proposition symbol**: **Pₓ,ᵧ** (pit in [x,y]), **Wₓ,ᵧ** (Wumpus), **Bₓ,ᵧ** (breeze felt), **Sₓ,ᵧ** (stench felt). The **knowledge base (KB)** holds the rules of the world plus the percepts, and the agent **infers** new sentences that are **entailed** by the KB.
+GRID|1,4;2,4;3,4;4,4|1,3 W!;2,3;3,3;4,3|1,2 S OK;2,2 OK;3,2;4,2|1,1 A OK;2,1 B OK;3,1 P!;4,1|The classic deduction: stench at [1,2], breeze at [2,1] ⇒ Wumpus at [1,3], pit at [3,1], [2,2] safe.
+PT|1|Rules of the world (R1–R5)|R1: **¬P₁,₁** (start square is safe). R2: **B₁,₁ ⇔ (P₁,₂ ∨ P₂,₁)**. R3: **B₂,₁ ⇔ (P₁,₁ ∨ P₂,₂ ∨ P₃,₁)**. Similar rules link stench to Wumpus: **S₁,₂ ⇔ (W₁,₁ ∨ W₁,₃ ∨ W₂,₂)**.
+PT|1|Percepts added|In [1,1] the percept is [None, None, …] → TELL **¬B₁,₁, ¬S₁,₁**. Moving to [2,1] gives a breeze → **B₂,₁, ¬S₂,₁**. In [1,2] the agent feels a stench but no breeze → **S₁,₂, ¬B₁,₂**.
+PT|1|Inference 1 — first safe squares|From R2 and ¬B₁,₁ by **biconditional elimination + Modus Ponens + De Morgan**: ¬(P₁,₂ ∨ P₂,₁) ⇒ **¬P₁,₂ ∧ ¬P₂,₁** → [1,2] and [2,1] are **safe**.
+PT|1|Inference 2 — locate the pit|B₂,₁ ⇒ P₁,₁ ∨ P₂,₂ ∨ P₃,₁. From ¬B₁,₂ we get **¬P₂,₂** (and ¬P₁,₃). **Unit resolution** with ¬P₁,₁ and ¬P₂,₂ leaves **P₃,₁** — the pit is in [3,1].
+PT|1|Inference 3 — locate the Wumpus|¬S₂,₁ ⇒ ¬W₂,₂ ∧ ¬W₃,₁ (and ¬W₁,₁). S₁,₂ ⇒ W₁,₁ ∨ W₁,₃ ∨ W₂,₂ → resolving gives **W₁,₃** — the Wumpus is in [1,3]. Hence **[2,2] is safe** and the agent moves there.
+END|**Conclusion [1M]:** the KB **entails** P₃,₁, W₁,₃ and OK₂,₂; the agent acts only on squares the KB proves safe — this is **entailment-based safe exploration** (KB ⊨ ¬P₂,₂ ∧ ¬W₂,₂).
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q6a · Feb 2025 Q3b · Feb 2024 SEE Q3c · July 2024|U3|5M|Explain the syntax and semantics of propositional logic, with entailment, validity and satisfiability.
+DEF|**Propositional logic** is the simplest logic: sentences are built from **atomic propositions** (True/False facts) joined by **logical connectives**. Its **syntax** says which sentences are well-formed; its **semantics** says how to compute their truth value in a **model** (an assignment of True/False to every symbol).
+SKETCH|Sentence;Atomic sentence (True, False, P, Q, B₁,₁);Complex sentence;¬S · S ∧ S · S ∨ S · S ⇒ S · S ⇔ S|0>1,0>2,2>3|BNF tree: a sentence is either atomic or complex; list the five connectives in precedence order ¬, ∧, ∨, ⇒, ⇔.
+PT|1|Syntax|**Atomic sentences**: True, False and proposition symbols (P, Q, W₁,₃). **Complex sentences** use **¬ (not), ∧ (and), ∨ (or), ⇒ (implies), ⇔ (if and only if)** with parentheses. Precedence: ¬, ∧, ∨, ⇒, ⇔.
+PT|1|Semantics|A **model** fixes the truth value of every symbol. Truth of a complex sentence is computed **recursively** with the truth table: P ⇒ Q is **false only when P is true and Q is false**; P ⇔ Q is true when both have the same value.
+TT|Truth table [1M]
+TH|P|Q|¬P|P ∧ Q|P ∨ Q|P ⇒ Q|P ⇔ Q
+TR|F|F|T|F|F|T|T
+TR|F|T|T|F|T|T|F
+TR|T|F|F|F|T|F|F
+TR|T|T|F|T|T|T|T
+PT|1|Entailment, validity, satisfiability|**KB ⊨ α** (entailment): α is true in **every model** where KB is true. **Valid** (tautology): true in all models, e.g. P ∨ ¬P. **Satisfiable**: true in at least one model, e.g. P ∧ Q. **Unsatisfiable**: true in none, e.g. P ∧ ¬P. KB ⊨ α **iff (KB ∧ ¬α) is unsatisfiable** — the basis of proof by resolution.
+END|**Example [1M]:** KB = {¬B₁,₁, B₁,₁ ⇔ (P₁,₂ ∨ P₂,₁)} — in every model where KB is true, P₁,₂ is false, so **KB ⊨ ¬P₁,₂**.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q7a · Feb 2025 Q6a · 4 more papers|U3|6M|Differentiate propositional logic and first-order logic. Explain why FOL is more expressive, with quantifiers.
+DEF|**Propositional logic (PL)** treats the world as a set of **facts** that are true or false. **First-order logic (FOL)** treats the world as **objects**, their **properties and relations**, and **functions**, and uses **variables with quantifiers**, so a single sentence can describe all objects of a kind.
+SKETCH|First-order logic;Constants (John, AI);Variables (x, y);Predicates (Student(x), Takes(x, c));Functions (FatherOf(x));Quantifiers ∀ ∃ + connectives|0>1,0>2,0>3,0>4,0>5|Draw FOL in the centre with its five building blocks around it.
+TT|PL vs FOL [3M]
+TH|Basis|Propositional logic|First-order logic
+TR|Ontology (what exists)|facts|objects, relations, functions
+TR|Basic element|proposition symbol P, B₁,₁|predicate applied to terms, Pit(x)
+TR|Variables & quantifiers|none|∀ (for all), ∃ (there exists)
+TR|Expressing a rule for 16 squares|16 separate sentences|one sentence with ∀
+TR|Example|B₁,₁ ⇔ (P₁,₂ ∨ P₂,₁)|∀s Breezy(s) ⇔ ∃r Adjacent(r, s) ∧ Pit(r)
+TR|Inference|truth tables, resolution, DPLL|unification, forward/backward chaining, resolution
+TR|Decidability|decidable|semi-decidable
+PT|1|Limitation of PL|PL **cannot generalize**: "every square next to a pit is breezy" must be written once **per square**; it also cannot talk about **objects or relations** (e.g. "every student who takes AI likes logic").
+PT|1|How FOL overcomes it — quantifiers|**Universal ∀x P(x)**: true for every object (pairs naturally with ⇒): ∀x Student(x) ⇒ Smart(x). **Existential ∃x P(x)**: true for at least one object (pairs with ∧): ∃x Student(x) ∧ Topper(x). Nested quantifiers express complex facts: ∀x ∃y Loves(x, y).
+END|**Conclusion [1M]:** FOL is more expressive because **variables + quantifiers** let one finite sentence describe infinitely many objects and relations, which PL can only approximate with huge numbers of symbols.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q1a, Q3a · Jan 2026 SEE (allied) Q5c · 2024|U3|6M|Translate English statements into FOL and prove a query using resolution (with CNF conversion).
+DEF|**Resolution** is a complete inference rule for FOL: we convert the KB and the **negated goal** into **clausal (CNF) form** and repeatedly resolve complementary literals (after **unification**) until the **empty clause** is derived — a contradiction, so the goal is proved.
+SKETCH|English statements;FOL sentences;CNF clauses;Add ¬goal;Resolve with unification;Empty clause ⇒ goal proved|0>1,1>2,2>3,3>4,4>5|Write this pipeline first; then show each step for the given example.
+PT|2|Translation (example)|1. "John likes all kinds of food": **∀x Food(x) ⇒ Likes(John, x)**. 2. "Apples are food": **Food(Apple)**. 3. "Anything anyone eats and is not killed by is food": **∀x ∀y Eats(x, y) ∧ ¬Killed(x) ⇒ Food(y)**. 4. "Bill eats peanuts and is alive": **Eats(Bill, Peanuts) ∧ ¬Killed(Bill)**. Goal: **Likes(John, Peanuts)**. Rule of thumb: **∀ with ⇒, ∃ with ∧**.
+PT|1|Convert to CNF (6 steps)|(1) eliminate ⇔, ⇒ (A ⇒ B ≡ ¬A ∨ B); (2) move ¬ inwards (De Morgan, ¬∀ ≡ ∃¬); (3) standardize variables apart; (4) **Skolemize** ∃ (replace by a constant/function); (5) drop ∀; (6) distribute ∨ over ∧. Clauses: C1 ¬Food(x) ∨ Likes(John, x); C2 Food(Apple); C3 ¬Eats(x, y) ∨ Killed(x) ∨ Food(y); C4 Eats(Bill, Peanuts); C5 ¬Killed(Bill).
+PT|2|Resolution proof|Add **¬Likes(John, Peanuts)**. Resolve with C1, **θ = {x/Peanuts}** → ¬Food(Peanuts). Resolve with C3, θ = {y/Peanuts} → ¬Eats(x, Peanuts) ∨ Killed(x). Resolve with C4, θ = {x/Bill} → Killed(Bill). Resolve with C5 → **□ (empty clause)**. Contradiction ⇒ **Likes(John, Peanuts)** is proved.
+END|**Conclusion [1M]:** resolution refutation is **sound and complete** for FOL: if KB ⊨ goal, adding ¬goal always leads to the empty clause.
+ENDQ
+
+Q|★★★|Feb 2025 Q5a · Feb 2024 SEE Q5b · July 2024 Q6a|U3|5M|What is unification? Explain its importance in first-order inference (with lifting / Generalized Modus Ponens).
+DEF|**Unification** is the process of finding a **substitution θ** (variable → term) that makes two logical expressions **identical**: UNIFY(p, q) = θ such that **SUBST(θ, p) = SUBST(θ, q)**. It is the key step that lets inference rules work directly on sentences with variables.
+SKETCH|Knows(John, x);Knows(y, Bill);UNIFY;θ = {x/Bill, y/John}|0>2,1>2,2>3|Two sentences feed into UNIFY; write the resulting substitution below.
+TT|Unification examples [2M]
+TH|p|q|θ
+TR|Knows(John, x)|Knows(John, Jane)|{x/Jane}
+TR|Knows(John, x)|Knows(y, Bill)|{x/Bill, y/John}
+TR|Knows(John, x)|Knows(y, Mother(y))|{y/John, x/Mother(John)}
+TR|Knows(John, x)|Knows(x, Elizabeth)|fail → standardize apart: x₁ → {x₁/John, x/Elizabeth}
+PT|1|Most general unifier (MGU)|Many unifiers may exist; we choose the **most general** one (fewest restrictions). The **occurs check** prevents unifying x with a term containing x, e.g. S(x) with x.
+PT|1|Lifting and Generalized Modus Ponens|**GMP**: from p₁′, …, pₙ′ and (p₁ ∧ … ∧ pₙ ⇒ q), if SUBST(θ, pᵢ′) = SUBST(θ, pᵢ) for all i, infer **SUBST(θ, q)**. Example: King(John), Greedy(John), ∀x King(x) ∧ Greedy(x) ⇒ Evil(x) → θ = {x/John} → **Evil(John)**. Lifting avoids instantiating every variable with every constant.
+END|**Importance [1M]:** unification makes **forward chaining, backward chaining and resolution** possible in FOL without propositionalizing the whole KB.
+ENDQ
+
+Q|★★★|Jan 2026 SEE (allied) Q5b · 2025 Backlog · Feb 2024|U3|5M|Describe the architecture of a knowledge-based agent with a diagram; explain the agent cycle and the properties of a good knowledge representation.
+DEF|A **knowledge-based agent** keeps a **knowledge base (KB)** — a set of sentences in a formal **knowledge representation language** — and an **inference engine**. It decides what to do by **TELLing** the KB what it perceives and **ASKing** the KB what action to take.
+SKETCH|Environment;Percepts (sensors);TELL KB;Knowledge base (domain-specific);Inference engine (domain-independent);ASK → action (actuators)|0>1,1>2,2>3,3>4,4>5|Draw KB and inference engine stacked inside the agent box; arrows in from sensors, out to actuators.
+PT|1|Knowledge base|Stores facts and rules in a KR language; starts with **background knowledge** and grows with each percept. It is **domain-specific**.
+PT|1|Inference engine|**Domain-independent** algorithms (Modus Ponens, resolution, chaining) that derive new sentences entailed by the KB.
+PT|1|Agent cycle|At each time t: (1) **TELL(KB, MAKE-PERCEPT-SENTENCE(percept, t))**; (2) **action ← ASK(KB, MAKE-ACTION-QUERY(t))**; (3) **TELL(KB, MAKE-ACTION-SENTENCE(action, t))**; (4) t ← t + 1; return action. Can be described at the **knowledge level** (what it knows) or the **implementation level**.
+PT|1|Properties of a good KR|**Representational adequacy** (can express all needed knowledge), **inferential adequacy** (can derive new knowledge), **inferential efficiency** (guides inference quickly), **acquisitional efficiency** (easy to add new knowledge).
+END|**Example [1M]:** the Wumpus agent TELLs "Breeze in [2,1]", ASKs "Is [2,2] safe?", the engine answers using the breeze rules, and the agent moves.
+ENDQ
+
+Q|★★★|Unit 4 · 2024 syllabus (new)|U4|6M|Explain structured reasoning with the ReAct pattern, with a trace. How does it differ from chain-of-thought?
+DEF|**ReAct (Reason + Act)** is an agentic pattern in which a language-model agent **interleaves explicit reasoning steps ("Thought") with tool calls ("Action")** and reads each tool result ("**Observation**") before deciding the next step, until it can give a **Final Answer**.
+SKETCH|User goal;Thought: what do I need?;Action: call a tool (search, calculator, API);Observation: tool result;Final answer|0>1,1>2,2>3,3>1,1>4|Draw the Thought → Action → Observation loop with an arrow back to Thought and an exit to Final answer.
+PT|1|Thought|The model writes its reasoning — what is known, what is missing, which tool to use next. This makes the plan **visible and auditable**.
+PT|1|Action|A structured tool call with arguments, e.g. `search("CIE II date CI52")`, chosen from an **allow-list** of tools.
+PT|1|Observation|The environment/tool returns real data, which is appended to the context; the next Thought uses it, so **errors can be corrected mid-way**.
+PT|1|Trace example|Goal: "Average of today's Bengaluru and Mysuru temperatures?" Thought: need both temps → Action `weather("Bengaluru")` → Obs 24 °C → Action `weather("Mysuru")` → Obs 26 °C → Thought: average = 25 → **Final answer: 25 °C**.
+TT|ReAct vs chain-of-thought [1M]
+TH|Basis|Chain-of-thought|ReAct
+TR|Information source|model's memory only|external tools + memory
+TR|Hallucination risk|higher|lower (grounded observations)
+TR|Visible trace|reasoning only|reasoning + actions + observations
+TR|Cost|one call|several calls, needs step limit
+END|**Controls [1M]:** maximum step count, tool allow-list, input validation and logging of the full trace make ReAct agents safe and debuggable.
+ENDQ
+
+Q|★★★|Unit 4 · 2024 syllabus (new)|U4|6M|Explain Tree of Thoughts and human-in-the-loop approval in agentic systems.
+DEF|**Tree of Thoughts (ToT)** generalizes chain-of-thought by exploring **several candidate reasoning steps ("thoughts") at each stage**, **evaluating** them and **searching** the resulting tree. **Human-in-the-loop (HITL)** inserts a **human approval checkpoint** before an agent performs risky or irreversible actions.
+SKETCH|Problem;Thought A1;Thought A2;Thought A3;Evaluate & keep best;Expand best → solution|0>1,0>2,0>3,1>4,2>4,3>4,4>5|Draw a root with 3 branches, cross out the weak ones (pruned), expand the best.
+PT|1|ToT steps|(1) **Decompose** the problem into steps; (2) **generate k thoughts** per step; (3) **evaluate** each (score, vote or self-check); (4) **search** with BFS/beam (keep best b) or DFS with **backtracking**; (5) stop when a solution passes the check.
+PT|1|When to use ToT|Planning, puzzles (Game of 24), design choices — where an early wrong step ruins a single chain. Cost: many more model calls; needs a good evaluator.
+SKETCH|Agent plans action;Risky? (payment, email, delete);Interrupt: show proposal to human;Approve / Edit / Reject;Resume or stop|0>1,1>2,2>3,3>4|HITL gate: draw a diamond "Risky?" and the human decision box.
+PT|1|HITL mechanism|The workflow **pauses (interrupt)**, saves its state, shows the proposed action and context; the human **approves, edits the arguments or rejects**; the agent **resumes** from the saved state with the decision.
+PT|1|Benefits and costs|Benefits: **safety, accountability, compliance**, catching hallucinated actions. Costs: latency and human effort — so gate only **high-impact** actions and auto-approve safe reads.
+END|**Conclusion [1M]:** ToT improves **reasoning quality** by exploring alternatives; HITL improves **action safety** by keeping a human responsible for irreversible steps.
+ENDQ
+
+Q|★★★|Unit 4 · 2024 syllabus (new)|U4|6M|Compare supervisor, hierarchical-team and swarm multi-agent architectures.
+DEF|A **multi-agent system** splits a task among several specialized LLM agents. The architecture decides **who routes work and how agents communicate**: a central **supervisor**, a **hierarchy** of supervisors, or a decentralized **swarm** of peers that hand off to each other.
+SKETCH|Supervisor;Research agent;Code agent;Writer agent|0>1,0>2,0>3|Supervisor: one router on top, workers below, arrows both ways.
+SKETCH|Top supervisor;Research team lead;Dev team lead;Searcher;Summarizer;Coder;Tester|0>1,0>2,1>3,1>4,2>5,2>6|Hierarchical: supervisor of supervisors, each with its own team.
+PT|1|Supervisor|A central agent **receives the goal, picks the next worker**, passes context and collects results. Simple, easy to trace; the supervisor can become a bottleneck.
+PT|1|Hierarchical team|**Supervisors of teams**: a top supervisor delegates to team leads, each managing its own workers. Scales to large tasks with sub-domains; more layers = more latency.
+PT|1|Swarm|Agents are **peers**; each can **hand off** control directly to another (e.g. triage → billing → refunds) using shared state. Flexible and fast for conversational flows; harder to audit and can loop.
+TT|Comparison [2M]
+TH|Basis|Supervisor|Hierarchical|Swarm
+TR|Control|central|multi-level|decentralized handoffs
+TR|Scalability|few workers|many teams|medium
+TR|Traceability|high|high per level|lower
+TR|Best for|tool specialists|large projects|customer-service style flows
+END|**Conclusion [1M]:** choose the simplest architecture that fits — supervisor first, hierarchy when one router is overloaded, swarm when agents must pass the conversation along naturally.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3b · Jan 2026 SEE Q8a · Q7b|U5|6M|Explain the semantics of Bayesian networks with the burglary–alarm example and their limitations.
+DEF|A **Bayesian network** is a **directed acyclic graph (DAG)** in which each node is a **random variable**, each edge means **direct influence**, and each node has a **conditional probability table (CPT)** P(Xᵢ | Parents(Xᵢ)). It compactly represents the **full joint distribution**.
+SKETCH|Burglary  P(B)=0.001;Earthquake  P(E)=0.002;Alarm  P(A∣B,E);JohnCalls  P(J∣A);MaryCalls  P(M∣A)|0>2,1>2,2>3,2>4|Draw B and E on top, A in the middle, J and M at the bottom; write the CPTs beside each node.
+TT|CPTs [1M]
+TH|B, E|P(A = true)|A|P(J)|P(M)
+TR|T, T|0.95|T|0.90|0.70
+TR|T, F|0.94|F|0.05|0.01
+TR|F, T|0.29| | |
+TR|F, F|0.001| | |
+PT|1|Semantics 1 — joint distribution|**P(x₁, …, xₙ) = Πᵢ P(xᵢ | Parents(Xᵢ))**. e.g. P(j, m, a, ¬b, ¬e) = P(j|a) P(m|a) P(a|¬b,¬e) P(¬b) P(¬e) = 0.90 × 0.70 × 0.001 × 0.999 × 0.998 ≈ **0.000628**.
+PT|1|Semantics 2 — conditional independence|Each node is **conditionally independent of its non-descendants given its parents** (e.g. JohnCalls ⫫ Burglary | Alarm). Equivalently, given its **Markov blanket** (parents, children, children's parents) it is independent of all other nodes.
+PT|1|Compactness|With n Boolean nodes and at most k parents, the network needs **n·2ᵏ numbers instead of 2ⁿ** — here 10 numbers instead of 31.
+PT|1|Limitations|Requires a correct **DAG** and many **CPT numbers** (from experts or data); **exact inference is NP-hard** in general; cannot represent **cycles/feedback**; continuous variables need special CPDs; poor variable ordering produces large networks.
+END|**Conclusion [1M]:** a Bayesian network lets an agent **reason under uncertainty** — e.g. compute P(Burglary | John and Mary call) — using only local probabilities.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q1b, Q2b · Jan 2026 SEE Q7a–b|U5|6M|Explain exact inference by enumeration and the variable elimination algorithm; compute P(Burglary | JohnCalls, MaryCalls).
+DEF|**Exact inference** computes the posterior P(X | **e**) of a query variable X given evidence **e** by summing the joint distribution over the **hidden variables** y: **P(X | e) = α Σᵧ P(X, e, y)**. **Variable elimination (VE)** does the same computation but **sums out variables one at a time and caches intermediate factors**, avoiding repeated work.
+FORMULA|P(B\mid j,m)=\alpha\,P(B)\sum_{e}P(e)\sum_{a}P(a\mid B,e)\,P(j\mid a)\,P(m\mid a)|P(B|j,m) = α P(B) Σe P(e) Σa P(a|B,e) P(j|a) P(m|a)
+PT|1|Enumeration|Write the query as a **sum over hidden variables** (E, A) of products of CPT entries and evaluate the expression tree depth-first. Cost **O(2ⁿ)**; the same sub-products (P(j|a)P(m|a)) are recomputed many times.
+PT|2|Worked calculation|For **B = true**: 0.001 × [0.002 × (0.95×0.9×0.7 + 0.05×0.05×0.01) + 0.998 × (0.94×0.9×0.7 + 0.06×0.05×0.01)] = **0.000592**. For **B = false**: 0.999 × [0.002 × (0.29×0.63 + 0.71×0.0005) + 0.998 × (0.001×0.63 + 0.999×0.0005)] = **0.001492**. Normalize: α = 1 / (0.000592 + 0.001492) → **P(B | j, m) ≈ ⟨0.284, 0.716⟩**.
+SKETCH|Factors f_B, f_E, f_A(A,B,E), f_J(A), f_M(A);Pointwise-multiply factors containing A;Sum out A → f₁(B,E);Multiply with f_E, sum out E → f₂(B);Multiply with f_B and normalize|0>1,1>2,2>3,3>4|Variable elimination pipeline: multiply, sum out, repeat, normalize.
+PT|1|Variable elimination steps|(1) Make a **factor** for each CPT, restricted to the evidence. (2) Choose an **elimination order** of hidden variables. (3) For each hidden variable: **pointwise-multiply** all factors that mention it and **sum it out**, producing a new smaller factor. (4) Multiply the remaining factors and **normalize**.
+PT|1|Why VE is better|It stores intermediate results (dynamic programming), drops **irrelevant variables** (not ancestors of query/evidence) and is **linear in network size for polytrees**; complexity depends on the elimination order (largest factor).
+END|**Conclusion [1M]:** even with both neighbours calling, the probability of a burglary is only **28.4 %** because burglaries are rare (prior 0.001) — inference correctly combines prior and evidence.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q7c, Q8b, Q8c|U5|6M|Explain maximum-likelihood parameter learning with an example and derive the MLE for the mean and variance of a Gaussian.
+DEF|**Maximum-likelihood estimation (MLE)** chooses the parameter values **θ that make the observed data most probable**: θ̂ = argmax P(d | θ). Because the data points are i.i.d., we maximize the **log-likelihood L(θ) = Σ log P(dᵢ | θ)**, by setting its derivative to zero.
+SKETCH|Data d₁…d_N (i.i.d.);Write likelihood P(d∣θ) = Π P(dᵢ∣θ);Take log → L(θ);Differentiate, set ∂L/∂θ = 0;Solve for θ̂|0>1,1>2,2>3,3>4|The 4-step MLE recipe — write it before every derivation.
+PT|1|Discrete example — candy bag|A bag has cherry candies in proportion θ. Unwrapping N candies gives c cherry, ℓ = N − c lime. **L(θ) = c log θ + ℓ log(1−θ)**; dL/dθ = c/θ − ℓ/(1−θ) = 0 ⇒ **θ̂ = c / N**. e.g. 7 cherry out of 10 ⇒ θ̂ = 0.7.
+FORMULA|L=\sum_{i=1}^{N}\Big[-\log(\sigma\sqrt{2\pi})-\frac{(x_i-\mu)^2}{2\sigma^2}\Big]|L = Σ[−log(σ√2π) − (xᵢ − μ)²/(2σ²)]
+PT|1|Mean|∂L/∂μ = Σ (xᵢ − μ)/σ² = 0 ⇒ **μ̂ = (1/N) Σ xᵢ** — the sample mean.
+PT|2|Variance (derivation)|∂L/∂σ = −N/σ + Σ (xᵢ − μ)²/σ³ = 0 ⇒ N σ² = Σ (xᵢ − μ)² ⇒ **σ̂² = (1/N) Σ (xᵢ − μ̂)²** — the sample variance (divide by N, so it is slightly biased).
+PT|1|Applications and responsibilities|Learning **CPTs of Bayesian networks** from counts (P(J|A) = #(J, A)/#A), fitting Gaussian / naive Bayes models, logistic regression. Care: with small data MLE **overfits** (zero counts) — use **Laplace smoothing** or Bayesian/MAP estimation.
+END|**Conclusion [1M]:** MLE = "the best parameters are the ones under which our data looks most likely"; for a Gaussian these are just the **sample mean and sample variance**.
+ENDQ

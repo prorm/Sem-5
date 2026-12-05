@@ -1,0 +1,133 @@
+# AL58 · detailed last-minute answers (CIE split 8 + 7).
+
+Q|★★★|Dec 2025 CIE · Feb 2025 Q6a · 2021 Q6a · 2023|U3|8M|Explain the procedure for testing a hypothesis. Define Type I and Type II errors, level of significance and one-/two-tailed tests.
+DEF|A **hypothesis** is a tentative statement about a **population parameter** (mean, proportion, variance). **Hypothesis testing** uses **sample data** to decide whether there is enough evidence to **reject the null hypothesis H₀** in favour of the **alternative hypothesis H₁** at a chosen **level of significance α**.
+SKETCH|1. State H₀ and H₁;2. Choose level of significance α;3. Choose test (z, t, χ², F) and sampling distribution;4. Compute test statistic from the sample;5. Find critical value / rejection region;6. Decide: reject or do not reject H₀;7. State conclusion in words|0>1,1>2,2>3,3>4,4>5,5>6|Write as a numbered flowchart — examiners give a mark per step.
+PT|2|Null and alternative|**H₀** is the statement of "no difference / status quo" and always contains equality (μ = 20). **H₁** is what we want evidence for: **μ ≠ 20** (two-tailed), **μ > 20** (right-tailed) or **μ < 20** (left-tailed).
+PT|1|Level of significance|**α** = probability of rejecting H₀ when it is true; commonly **5 %** or **1 %**. It fixes the **critical (rejection) region**: z = ±1.96 (5 %, two-tailed), 1.645 (5 %, one-tailed), ±2.576 (1 %, two-tailed).
+TT|Errors in testing [2M]
+TH| |H₀ true|H₀ false
+TR|Reject H₀|**Type I error** (α)|correct decision (power = 1 − β)
+TR|Accept H₀|correct decision|**Type II error** (β)
+PT|1|Choosing the test|Mean with σ known or n ≥ 30 → **z-test**; σ unknown and n < 30 → **t-test** (n − 1 df); proportion → **z for proportion**; variance → **χ²**; two variances → **F**; many means → **ANOVA**.
+END|**Decision rule [1M]:** if the computed statistic falls in the rejection region (or p-value < α) **reject H₀**; otherwise **do not reject H₀** — and always write the conclusion in the context of the problem.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3–Q6 · 2023 SEE Q5a · Feb 2025 Q5b|U3|7M|Test of a population mean: worked z-test and t-test (dinner bill, blood pressure).
+DEF|To test a claim about a population mean μ we compare the **sample mean x̄** with the hypothesized μ₀, measured in **standard errors**. Use **z** when σ is known (or n large) and **t with n − 1 degrees of freedom** when σ is estimated by s from a small sample.
+FORMULA|z=\frac{\bar x-\mu_0}{\sigma/\sqrt n}\qquad t=\frac{\bar x-\mu_0}{s/\sqrt n},\ df=n-1|z = (x̄ − μ₀)/(σ/√n); t = (x̄ − μ₀)/(s/√n), df = n − 1
+PT|3|Worked z-test (known σ)|Claim: mean dinner bill **exceeds ₹/$20**. n = 36, x̄ = 21.5, σ = 4, α = 0.05. **H₀: μ = 20, H₁: μ > 20** (right-tailed). z = (21.5 − 20)/(4/6) = 1.5/0.667 = **2.25**. Critical z₀.₀₅ = **1.645**. 2.25 > 1.645 → **reject H₀**: the mean bill exceeds 20.
+PT|3|Worked t-test (unknown σ)|Claim: mean diastolic BP **exceeds 75**. n = 16, x̄ = 78, s = 6, α = 0.05. **H₀: μ = 75, H₁: μ > 75**. t = (78 − 75)/(6/4) = 3/1.5 = **2.0**. Critical t₀.₀₅,₁₅ = **1.753**. 2.0 > 1.753 → **reject H₀**: mean BP is above 75.
+END|**For "decreased" claims [1M]** (household spending < 90, call duration < 15.2): use a **left-tailed** test and reject when z or t < −critical value.
+ENDQ
+
+Q|★★★|Feb 2025 Q6b · 2021 Q6b · Dec 2025 CIE Q2/Q7 · 2024 CIE 1|U3|7M|Test of a population proportion (first-class passengers / defective components).
+DEF|For a proportion, the sample proportion **p̂ = x/n** is approximately normal for large n, with standard error **√(p₀q₀/n)** under H₀ (q₀ = 1 − p₀). We use a **z-test for proportion**.
+FORMULA|z=\frac{\hat p-p_0}{\sqrt{p_0q_0/n}}|z = (p̂ − p₀)/√(p₀q₀/n)
+PT|1|Hypotheses|Claim "20 % of passengers travel first class", alternative "more or less" → **H₀: p = 0.20, H₁: p ≠ 0.20** (two-tailed), α = 0.10.
+PT|2|Computation|n = 400, x = 70 → p̂ = 70/400 = **0.175**. SE = √(0.2 × 0.8 / 400) = √0.0004 = **0.02**. z = (0.175 − 0.20)/0.02 = **−1.25**.
+PT|2|Decision|Critical values at 10 % two-tailed: **±1.645**. |z| = 1.25 < 1.645 → **do not reject H₀**. The sample is consistent with 20 % first-class passengers.
+PT|1|Defective-components variant|Engineer claims defect rate ≤ 5 %: **H₀: p = 0.05, H₁: p > 0.05** (right tail); reject only if z > 1.645.
+END|**Remember [1M]:** use **p₀ (not p̂)** inside the standard error when testing a proportion.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q8–Q10|U3|7M|Chi-square test for a population variance (application-rate variance / waiting-time variability).
+DEF|To test whether a population **variance σ²** equals a specified value σ₀², we use the **chi-square statistic**, which follows a χ² distribution with **n − 1 degrees of freedom** when the population is normal.
+FORMULA|\chi^2=\frac{(n-1)s^2}{\sigma_0^2},\quad df=n-1|χ² = (n − 1)s²/σ₀², df = n − 1
+PT|1|Tails|"Variance **exceeds** the limit" → right tail (reject if χ² > χ²α). "New queue **reduces** variability" → left tail (reject if χ² < χ²₁₋α). "Differs" → both tails.
+PT|3|Worked right-tailed|n = 20, s = 1.5, limit σ₀ = 1.2, α = 0.05. **H₀: σ² = 1.44, H₁: σ² > 1.44**. χ² = 19 × 2.25 / 1.44 = **29.69**. Critical χ²₀.₀₅,₁₉ = **30.14**. 29.69 < 30.14 → **do not reject H₀**: no evidence the variance exceeds the limit.
+PT|2|Worked left-tailed|Old waiting-time variance 9; new queue, n = 15, s² = 4. **H₀: σ² = 9, H₁: σ² < 9**. χ² = 14 × 4 / 9 = **6.22**. Left critical χ²₀.₉₅,₁₄ = **6.571**. 6.22 < 6.571 → **reject H₀**: the new queue reduces variability.
+END|**Assumption [1M]:** the population is normally distributed; for standard deviation questions, square σ₀ first.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q1a · 2023 SEE Q5|U3|8M|Compare observation and interviews as methods of collecting primary data (with questionnaire and schedule).
+DEF|**Primary data** are collected **fresh, for the first time**, for the specific research problem. The main methods are **observation, interviews, questionnaires and schedules**; **secondary data** already exist (books, reports, databases).
+SKETCH|Primary data collection;Observation (structured / unstructured, participant / non-participant, controlled / uncontrolled);Interview (personal: structured / unstructured; telephone);Questionnaire (mailed, self-filled);Schedule (filled by enumerator)|0>1,0>2,0>3,0>4|Draw primary data in the middle and the four methods around it.
+PT|2|Observation method|Investigator **watches behaviour directly** without asking. Merits: subjective bias of respondents eliminated, current information, independent of respondents' willingness. Limits: **expensive, limited information**, unforeseen factors interfere, observer bias.
+PT|2|Interview method|Investigator **asks oral questions**: **personal** (face-to-face; structured with fixed questions or unstructured/focused) or **telephone**. Merits: in-depth information, flexibility to restructure questions, non-response low. Limits: **costly, interviewer bias**, respondents may give false information.
+TT|Observation vs interview [3M]
+TH|Basis|Observation|Interview
+TR|Source|behaviour seen by researcher|answers given by respondent
+TR|Respondent cooperation|not required|essential
+TR|Depth|limited to visible acts|attitudes, opinions, reasons
+TR|Bias|observer bias|interviewer and response bias
+TR|Cost and time|time-consuming|costly per respondent
+TR|Example|watching shoppers in a mall|asking shoppers why they chose a brand
+END|**Questionnaire vs schedule [1M]:** a questionnaire is **filled by the respondent** (cheap, large samples, low response); a schedule is **filled by trained enumerators** (costly, better response, works with illiterate respondents).
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3b · 2023 SEE Q5b|U3|7M|Explain the steps in sample design and the characteristics of a good sample design.
+DEF|A **sample design** is a **definite plan for obtaining a sample** from a given population, decided **before** data are collected. It specifies the technique and the size of the sample.
+SKETCH|1 Type of universe;2 Sampling unit;3 Source list (sampling frame);4 Size of sample;5 Parameters of interest;6 Budgetary constraint;7 Sampling procedure|0>1,1>2,2>3,3>4,4>5,5>6|Seven steps in order — write each with one line of explanation.
+PT|1|Universe and sampling unit|Define the **population** (finite — students of MSRIT; infinite — stars). Choose the **sampling unit**: geographical (state, district), social (family, school) or individual.
+PT|1|Source list|The **sampling frame** from which the sample is drawn (e.g. college roll list); must be **comprehensive, correct, reliable and up-to-date**.
+PT|1|Size of sample|Should be **optimum** — large enough to be representative and reliable, small enough to be efficient; depends on variability, precision needed and confidence level.
+PT|1|Parameters, budget, procedure|Decide the **parameters of interest** (mean income, proportion of users); respect the **budget**; choose the **sampling procedure** with the smallest sampling error for the cost.
+TT|Sampling procedures [1M]
+TH|Probability sampling|Non-probability sampling
+TR|Simple random, systematic, stratified, cluster, multi-stage|convenience, judgement/purposive, quota, snowball
+PT|1|Characteristics of a good design|Truly **representative**; **small sampling error**; viable within funds; **systematic bias controlled**; results can be applied to the universe with reasonable confidence.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q2a, Q11, Q12, Q15 · Feb 2025 Q8a · July 2023|U4|8M|Define IPR and list its forms. Explain why IPR matters for research and explain the TRIPS agreement.
+DEF|**Intellectual property** is the creation of the **human mind** — inventions, literary and artistic works, symbols, names and designs used in commerce. **Intellectual property rights (IPR)** are **legal rights** that give the creator **exclusive rights** to use the creation for a **limited period**.
+SKETCH|Intellectual Property Rights;Patents (inventions, 20 yrs);Copyright (works, life + 60 yrs);Trademarks (brand marks, 10 yrs renewable);Industrial designs (appearance, 10 + 5 yrs);Geographical indications (Darjeeling tea);Trade secrets, layout designs, plant varieties|0>1,0>2,0>3,0>4,0>5,0>6|Draw IPR in the centre with seven spokes, each with an example.
+PT|2|Forms (any two explained)|**Patent:** exclusive right over a **new, inventive, industrially applicable invention** (Patents Act 1970). **Copyright:** protects **original literary, artistic, musical works and software** (Copyright Act 1957). **Trademark:** distinguishes goods/services of one trader (Trade Marks Act 1999). **GI:** goods whose quality is due to place of origin.
+PT|2|Role in research and development|Rewards and **encourages innovation**; requires **public disclosure**, spreading knowledge; attracts **investment and funding**; allows **licensing / technology transfer** revenue; prevents duplication of research through **patent searches**.
+PT|2|TRIPS agreement|**Trade-Related Aspects of IPR**, administered by the **WTO** from **1995**. Sets **minimum standards** for all IP forms (e.g. **20-year patent term**), **national treatment** and **most-favoured-nation** treatment, **enforcement** procedures and the WTO **dispute settlement** mechanism; transition periods for developing countries.
+END|**Benefits of TRIPS [2M]:** harmonized protection across member countries, more foreign investment and technology transfer, protection of domestic creators abroad, legal certainty for trade.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q1b, Q14 · Feb 2025 Q4b · Feb 2024 Q3b · July 2023 Q4a|U4|8M|Describe the procedure for obtaining a patent in India with a flowchart (provisional vs complete specification).
+DEF|A **patent** is an exclusive right granted by the government for an **invention** that is **novel, involves an inventive step and is capable of industrial application**, for **20 years from the filing date**, in exchange for **full public disclosure**. In India it is governed by the **Patents Act, 1970**.
+SKETCH|Invention + patentability (prior-art) search;File application: Form 1 + Form 2 (provisional or complete specification);Complete specification within 12 months;Publication (after 18 months; early publication on request);Request for examination (Form 18);First Examination Report → reply / hearing;Pre-grant opposition (if any);Grant of patent → publication;Post-grant opposition & renewal fees (up to 20 years)|0>1,1>2,2>3,3>4,4>5,5>6,6>7,7>8|Draw as a vertical flowchart; these 9 boxes are the answer.
+PT|1|Patentability search & drafting|Check novelty using patent databases; draft the **specification** (title, field, background, description, drawings, **claims**, abstract).
+PT|1|Filing|Submit **Form 1** (application) and **Form 2** (specification) to the Indian Patent Office with fees; get an application number and **priority date**.
+PT|1|Publication and examination|Application is published in the Patent Journal after **18 months** (or earlier on request); applicant files **Form 18** to request examination; examiner issues the **First Examination Report (FER)**.
+PT|1|Reply, opposition and grant|Applicant answers objections / amends claims; anyone may file **pre-grant opposition** after publication; if all is cleared the patent is **granted**, published, and can be challenged by **post-grant opposition within one year**. Annual **renewal fees** keep it alive.
+TT|Provisional vs complete specification [2M]
+TH|Basis|Provisional|Complete
+TR|Purpose|secures an early **priority date**|full disclosure for examination
+TR|Claims|not required|**claims are mandatory**
+TR|Detail|description of the invention|full description, best method, drawings
+TR|Time|filed first|must follow within **12 months**
+END|**Non-patentable (Sec. 3) [1M]:** frivolous inventions, discoveries of natural substances, methods of agriculture, mathematical/business methods, computer programs per se, traditional knowledge, plants and animals.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q13 · Jan 2025 CIE|U4|7M|Explain the Basmati rice patent case.
+DEF|The **Basmati rice case** is a landmark dispute in which an American company patented rice lines and grains using the name Basmati, and **India challenged the patent** to protect its traditional rice variety — a key example of **biopiracy and the protection of traditional knowledge**.
+SKETCH|1997: US patent 5,663,484 granted to RiceTec Inc.;India (APEDA, CSIR, IARI) collects prior-art evidence;Re-examination request at USPTO (2000);2001–02: most claims withdrawn / cancelled;Only specific rice lines remain patented|0>1,1>2,2>3,3>4|Draw a timeline of five events.
+PT|1|Facts|In **1997** the USPTO granted **US Patent 5,663,484** to **RiceTec Inc.** (Texas) titled "Basmati rice lines and grains", with **20 broad claims** covering plants, grains and the method of breeding/cooking.
+PT|2|India's challenge|Basmati is grown traditionally in India and Pakistan. **APEDA**, with CSIR and IARI scientists, submitted **prior-art evidence** that the grain characteristics claimed were already known, and requested **re-examination**.
+PT|2|Outcome|RiceTec withdrew several claims; the **2002 re-examination certificate** cancelled most original claims — only claims **8, 9 and 11** were confirmed and **12, 13** allowed as amended, covering **specific new rice lines** — and the patent title was changed to name those lines instead of "Basmati rice lines and grains". RiceTec could not claim Basmati as its invention.
+END|**Lessons [2M]:** document **traditional knowledge** (TKDL), challenge wrong patents with prior art, and protect regional names through **Geographical Indications** — Basmati later received GI protection in India.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q2b, Q16, Q20 · Feb 2025 Q9–Q10 · Feb 2024 Q9–Q10|U5|8M|Define trademark. Explain its essentials, the registration procedure, rights conferred and remedies for infringement.
+DEF|A **trademark** is a **mark capable of being represented graphically** and capable of **distinguishing the goods or services of one person from those of others** — it may be a word, name, logo, symbol, shape, colour combination or sound. Governed by the **Trade Marks Act, 1999**.
+SKETCH|Trademark search;File application (Form TM-A) with Registrar;Examination → examination report;Reply / hearing;Advertisement in Trade Marks Journal;Opposition period (4 months);Registration certificate;Renewal every 10 years|0>1,1>2,2>3,3>4,4>5,5>6,6>7|Registration flowchart — 8 boxes.
+PT|1|Essentials of a good trademark|**Distinctive**, easy to pronounce and remember, not descriptive of the goods, not deceptive, not identical to existing marks, not contrary to law or morality (absolute grounds of refusal).
+PT|1|Kinds|Word marks, device/logo marks, **service marks**, **collective marks**, **certification marks** (ISI, Agmark), **shape marks**, **sound marks** — e.g. Nike swoosh, Coca-Cola bottle shape.
+PT|2|Rights conferred by registration|**Exclusive right to use** the mark for the registered goods/services; right to **sue for infringement**; right to **assign or license** the mark; right to seek **relief against infringement and passing off**; registration is **prima facie evidence** of validity. Term **10 years, renewable indefinitely**.
+PT|1|Infringement|Use by an unauthorized person, in the course of trade, of a mark **identical or deceptively similar** to a registered mark for identical/similar goods, likely to **confuse** the public.
+PT|2|Remedies|**Civil:** injunction, damages or **account of profits**, delivery-up and destruction of infringing goods. **Criminal:** imprisonment (6 months to 3 years) and fine. **Passing off** action is available even for unregistered marks.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3a, Q17, Q18 · Feb 2025 · Feb 2024 Q7–Q8|U5|8M|Define copyright and its characteristics. Explain rights conferred, infringement and remedies.
+DEF|**Copyright** is the exclusive right given to the creator of an **original literary, dramatic, musical or artistic work, cinematograph film, sound recording or computer program** to reproduce, publish and exploit it. It is governed by the **Copyright Act, 1957**.
+SKETCH|Copyright;Characteristics: original expression, automatic, limited term;Economic rights: reproduce, publish, perform, translate, adapt, communicate;Moral rights: paternity, integrity;Infringement;Remedies: civil, criminal, administrative|0>1,0>2,0>3,0>4,4>5|Mind-map: copyright in the centre; infringement leads to remedies.
+PT|2|Characteristics|Protects the **expression, not the idea** (idea–expression dichotomy); work must be **original** (independent skill and judgement); arises **automatically** on creation (registration is optional, evidentiary); is a **bundle of rights**; is **limited in time** — **lifetime of the author + 60 years** for literary works; is **territorial**, and can be **assigned or licensed**.
+PT|1|Rights conferred|**Economic:** reproduce, issue copies, perform in public, communicate to the public, make translations and adaptations. **Moral (Sec. 57):** right of **paternity** (to be named as author) and **integrity** (to object to distortion).
+PT|2|Infringement and exceptions|Doing any exclusive act **without licence**: copying, distributing pirated copies, public performance, importing infringing copies. **Fair dealing** exceptions: private research, criticism and review, news reporting, education.
+PT|2|Remedies|**Civil:** injunction, damages, accounts of profits, delivery-up of copies. **Criminal (Sec. 63):** imprisonment 6 months to 3 years and fine ₹50,000 to ₹2 lakh. **Administrative:** Registrar can ban import of infringing copies; customs seizure.
+END|**Example [1M]:** copying a textbook chapter into a paid course without permission infringes copyright; quoting a few lines in a review is fair dealing.
+ENDQ
+
+Q|★★|Dec 2025 CIE Q19 · Feb 2024 Q9b · July 2023|U5|7M|Explain the industrial design registration procedure and the requirements for registration.
+DEF|An **industrial design** means the **features of shape, configuration, pattern, ornament or composition of lines or colours** applied to an article by an industrial process, which **appeal to and are judged solely by the eye**. It protects **appearance**, not function. Governed by the **Designs Act, 2000**.
+SKETCH|Prepare application (Form 1) + representations of the article;File with Controller (Patent Office, Kolkata) with fee;Examination (novelty, classification);Objections → reply / hearing;Registration certificate;Publication in Official Journal;Term 10 years + 5-year renewal|0>1,1>2,2>3,3>4,4>5,5>6|Draw the seven-step flowchart.
+PT|2|Requirements|The design must be **new or original**; **not previously published** anywhere in India or abroad; **significantly distinguishable** from known designs; applied to an **article**; not purely **functional**; not contrary to public order or morality.
+PT|2|Procedure|Applicant files **Form 1** with prescribed fees and **representation sheets** (views of the article) and states the **class** of the article; examiner checks novelty and formalities; objections are answered; on acceptance the design is **registered and published**.
+PT|1|Rights and term|Registered proprietor gets the **exclusive right to apply the design** to the article — **copyright in the design** — for **10 years**, extendable by **5 years**.
+END|**Infringement (piracy) [2M]:** applying the design or a fraudulent imitation without consent → damages (up to ₹25,000 per contravention, capped at ₹50,000 for one design) or suit for damages and injunction. Example: the distinctive shape of a perfume bottle.
+ENDQ

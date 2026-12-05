@@ -1,0 +1,128 @@
+# CI54 · detailed last-minute answers (CIE split 6 + 6 + 3).
+
+Q|★★★|Dec 2025 CIE Q1c · Jan 2026 SEE Q9a · 6 more papers|U5|6M|Explain the risk management process with a neat diagram. Describe risk categories and the strategies used to manage risks.
+DEF|**Risk management** is the activity of **identifying risks that could affect the project schedule, the quality of the software or the business**, and taking action to **avoid them or reduce their impact**. A risk is a **probability** that some adverse circumstance will occur.
+SKETCH|Risk identification;Risk analysis;Risk planning;Risk monitoring;List of potential risks;Prioritized risk list;Avoidance and contingency plans;Risk assessment|0>1,1>2,2>3,0>4,1>5,2>6,3>7|Top row: the four stages with arrows; under each write its output. Draw a loop arrow from monitoring back to identification.
+TT|Risk categories [1M]
+TH|Category|Affects|Example
+TR|Project risks|schedule or resources|experienced developer leaves mid-project
+TR|Product risks|quality or performance of the software|a purchased component does not perform as expected
+TR|Business risks|the organization developing or buying|a competitor launches a similar product first
+PT|1|1. Risk identification|Find possible risks using checklists and brainstorming. Types: **technology** (database too slow), **people** (key staff ill), **organizational** (restructuring), **tools** (code generator inefficient), **requirements** (many change requests), **estimation** (size underestimated).
+PT|1|2. Risk analysis|For each risk judge **probability** (very low < 10 %, low, moderate, high, very high > 75 %) and **effects** (insignificant, tolerable, serious, catastrophic). Rank risks; focus on high-probability / serious-effect ones.
+PT|1|3. Risk planning — strategies|**Avoidance strategies** reduce the probability (e.g. replace a defective component); **minimization strategies** reduce the impact (e.g. pair programming so knowledge is shared if someone leaves); **contingency plans** prepare for the worst (e.g. a reserve budget, a backup vendor).
+PT|1|4. Risk monitoring|Regularly reassess each risk at every milestone using **risk indicators** (poor morale, repeated delays, many defect reports) and update the plans.
+END|**Example [1M]:** risk "lead developer leaves" — probability moderate, effect serious → minimization: documentation + pair programming; indicator: low morale; reviewed every sprint.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q9b · Feb 2024 SEE Q9a/Q10a · 6 more papers|U5|6M|Discuss the project scheduling process with a neat diagram. Explain activity networks, bar charts and the critical path.
+DEF|**Project scheduling** is the process of deciding **how the work will be organized as separate tasks, when and how the tasks will be executed**, the effort and calendar time needed, and **who** will work on each task.
+SKETCH|Software requirements & design;Identify activities;Identify activity dependencies;Estimate resources for activities;Allocate people to activities;Create project charts → bar charts, activity networks|0>1,1>2,2>3,3>4,4>5|Draw the five boxes left-to-right with the inputs on the left and the charts as output.
+PT|1|Identify activities & dependencies|Break the project into tasks of roughly **1–2 weeks**, each with duration, effort, deadline and a defined **deliverable/milestone**. Record which tasks must finish before others start.
+PT|1|Estimate resources & allocate people|Estimate effort in person-days, choose staff with the right skills, avoid overloading people; add **contingency** (≈ 30–50 %) for problems.
+PT|1|Charts|**Bar (Gantt) chart:** calendar time on the x-axis, one bar per task, shows who does what and when. **Activity network:** nodes = tasks, arrows = dependencies; shows the order and the **critical path**.
+TT|Critical path calculation [2M]
+TH|Activity (days)|Depends on|ES / EF|LS / LF|Float
+TR|A (3)|—|0 / 3|0 / 3|0
+TR|B (4)|A|3 / 7|3 / 7|0
+TR|C (2)|A|3 / 5|5 / 7|2
+TR|D (5)|B, C|7 / 12|7 / 12|0
+PT|1|Forward and backward pass|Forward: **EF = ES + duration**, ES of a task = **max EF of predecessors**. Backward: **LS = LF − duration**, LF = **min LS of successors**. **Float = LS − ES**. Zero-float chain **A → B → D (12 days)** is the **critical path**; delaying C by up to 2 days does not delay the project.
+END|**Conclusion:** scheduling is iterative — charts are updated as actual durations are known, and managers watch critical-path tasks most closely.
+ENDQ
+
+Q|★★★|Jan 2026 SEE · Feb 2025 Q8c · Feb 2024 SEE Q7a · Jan 2023|U5|6M|Describe test-driven development with a neat diagram. Discuss its benefits and challenges.
+DEF|**Test-driven development (TDD)** is an approach in which **tests are written before the code**: development proceeds in small increments, and the next increment is not started until the code passes **all** its tests.
+SKETCH|Identify new functionality;Write a test (fails — RED);Run all tests;Implement functionality / refactor (GREEN);All tests pass → next increment|0>1,1>2,2>3,3>2,2>4|Draw the loop: fail → implement → run → pass; label RED, GREEN, REFACTOR.
+PT|1|Process steps|(1) Identify a **small increment** of functionality; (2) write an **automated test** for it; (3) run all tests — the new test **fails** (RED); (4) write just enough code to pass (GREEN); (5) **refactor** and re-run all tests; (6) move to the next increment.
+PT|1|Benefit — code coverage|Every code segment has **at least one associated test**, written at the same time as the code.
+PT|1|Benefit — regression testing|The growing test suite is run after every change, so new code **does not break** existing features.
+PT|1|Benefit — debugging & documentation|A failing test points to the **newly written code**; tests describe **what the code should do**, acting as documentation.
+PT|1|Challenges|Hard for **UI, legacy code and complex data**; needs discipline and test maintenance; weak tests give **false confidence**; slower start in agile teams with tight deadlines.
+END|**ML angle [1M]:** in MLOps, TDD extends to **feature unit tests, data validation tests and model quality gates** run in CI.
+ENDQ
+
+Q|★★★|Feb 2025 Q8a · April 2024 Q7a · July 2023 · 2025 Backlog|U5|6M|What are the three stages of development testing? List the interface types and common interface errors and explain how component testing detects them.
+DEF|**Development testing** is all testing carried out **by the team developing the system**. It happens at three levels of granularity: **unit testing**, **component testing** and **system testing**.
+SKETCH|Unit testing (objects, methods);Component testing (interfaces of composite components);System testing (integrated system, interactions)|0>1,1>2|Three stacked layers, smallest at the bottom.
+PT|1|Unit testing|Tests **individual program units** (methods, object classes): test all operations, set and check all attributes, and put objects into **all possible states**. Automated with frameworks like **JUnit / pytest**.
+PT|1|Component testing|Several units are integrated into a **composite component**; testing focuses on the component's **interface** behaving as specified.
+PT|1|System testing|Components are integrated into the system; tests check **component compatibility, correct interaction and data transfer** at the right time — **emergent behaviour**.
+TT|Interface types [1M]
+TH|Interface type|Meaning
+TR|Parameter interfaces|data or function references passed between components
+TR|Shared-memory interfaces|components share a block of memory
+TR|Procedural interfaces|a component encapsulates procedures called by others (APIs)
+TR|Message-passing interfaces|components request services by sending messages
+PT|1|Interface errors|**Interface misuse** (wrong parameter type/order), **interface misunderstanding** (wrong assumption about behaviour, e.g. binary search on an unsorted array), **timing errors** (producer/consumer at different speeds read out-of-date data).
+PT|1|Guidelines to detect them|Test with **extreme parameter values**; pass **null pointers**; design tests that make the component **fail**; **stress-test** message-passing systems; vary the **order of access** to shared memory.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q10a · 2025 Backlog Q8a · Jan 2025 CIE|U5|6M|Discuss the estimation techniques used in project planning, with a worked function-point / COCOMO example.
+DEF|**Estimation** predicts the **size, effort (person-months), time and cost** needed to develop a system. Techniques are either **experience-based** (judgement of experienced managers) or **algorithmic** (formulas calibrated on past projects).
+SKETCH|Estimation techniques;Experience-based: expert judgement, analogy, decomposition;Algorithmic: LOC, function points, COCOMO II;Agile: story points ÷ velocity|0>1,0>2,0>3|Tree with three branches; give one example under each.
+PT|1|Experience-based|Managers estimate from **past similar projects** (analogy) or by **decomposing** the system and estimating each part; quick but depends on experience and similar projects existing.
+PT|1|Function points|Count **External Inputs, External Outputs, External Inquiries, Internal Logical Files, External Interface Files**, multiply by complexity weights and sum → **UFP**; adjust if required; convert to effort with productivity (FP per person-month). Language-independent.
+FORMULA|\mathrm{UFP}=\sum_i n_iw_i,\qquad PM=A\cdot\mathrm{Size}^{E}\prod_j EM_j|UFP = Σ count × weight; PM = A × Size^E × Π EM
+PT|2|Worked example|EI = 5 × 4 = 20, EO = 3 × 5 = 15, EQ = 2 × 4 = 8, ILF = 1 × 10 = 10, EIF = 2 × 7 = 14 → **UFP = 67**. At 10 FP per person-month → **effort ≈ 6.7 PM**. COCOMO II with A = 2.94, Size = 20 KSLOC, E = 1, EM = 0.9 → PM = 2.94 × 20 × 0.9 = **52.92 PM**.
+PT|1|Agile estimation|Stories get **story points**; **velocity** = points completed per sprint; 38 points ÷ 12 per sprint ≈ **4 sprints**. Three-point (PERT): tₑ = (O + 4M + P)/6 → (2 + 20 + 14)/6 = **6 days**.
+END|**Conclusion:** use several techniques and compare; estimates are refined as the project progresses ("cone of uncertainty").
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q10b · Feb 2025 Q9b/Q10a · Jan 2023 Q9c|U5|6M|Distinguish plan-driven development and agile planning, with diagrams.
+DEF|**Plan-driven development** plans the whole project in detail **up front** and measures progress against that plan. **Agile planning** is **incremental**: only the next release and iteration are planned in detail, and the plan changes as requirements change.
+SKETCH|Project requirements;Project planner;Project plan;Plan-driven development;Monitoring & plan update|0>1,1>2,2>3,3>4,4>2|Plan-driven: requirements → plan → development, with a monitoring loop back to the plan.
+SKETCH|Story identification;Initial estimation;Release planning;Iteration planning;Task planning|0>1,1>2,2>3,3>4|Agile (XP) planning stages.
+TT|Comparison [3M]
+TH|Basis|Plan-driven|Agile planning
+TR|When planned|entire project, early|release + each 2–3 week iteration
+TR|Flexibility|changes are costly, need re-planning|changes welcomed at each iteration
+TR|Documentation|detailed plans, formal|minimal; working software is the measure
+TR|Customer|involved at start and acceptance|chooses stories every iteration
+TR|Estimation|effort/schedule for the whole project|story points and velocity
+TR|Best for|large, safety-critical, distributed teams|small co-located teams, changing needs
+PT|1|Agile planning stages|**Release planning** picks stories for the next release from the backlog using story points; **iteration planning** splits chosen stories into **tasks** with hour estimates; developers sign up for tasks; progress is reviewed daily.
+END|**Conclusion [1M]:** most real projects mix both — a high-level plan-driven roadmap with agile iterations inside it.
+ENDQ
+
+Q|★★★|Unit 3 · 2024 syllabus|U3|6M|Explain the ML system design lifecycle — from business objective to ML objective — and the requirements of ML systems.
+DEF|Designing an ML system means **turning a business problem into an ML problem** and building the full system — data, model, deployment and monitoring — that achieves the business objective reliably over time. The process is **iterative**, not a one-time pipeline.
+SKETCH|Project scoping (business objective);Data engineering;ML model development;Deployment;Monitoring & continual learning;Business analysis|0>1,1>2,2>3,3>4,4>5,5>0|Draw the six stages as a cycle — the arrow from analysis back to scoping is the key point.
+PT|1|Business objective → ML objective|Business: "reduce customer churn by 10 %". ML objective: "predict probability of churn in the next 30 days" with a measurable metric (recall at top-k, AUC) that **correlates with the business metric**.
+PT|1|Reliability|The system keeps performing correctly even with hardware/software faults or bad data; ML fails **silently**, so monitoring is needed.
+PT|1|Scalability|Handles growth in data, traffic and **number of models**; autoscaling and efficient serving.
+PT|1|Maintainability|Code, data and models are versioned and documented so different teams can work on and reproduce them.
+PT|1|Adaptability|Adapts to **data distribution shifts** and new business needs via continual learning without service interruption.
+END|**Conclusion [1M]:** ML system design is iterative — monitoring results flow back into data collection, model updates and even redefining the business goal.
+ENDQ
+
+Q|★★★|Unit 3 · 2024 syllabus|U3|6M|Explain model evaluation (offline and online) and deployment strategies, including data and model tests.
+DEF|**Model evaluation** checks that a model is good enough **before and after deployment**: offline evaluation uses held-out data, online evaluation uses live traffic. **Deployment strategies** release the model gradually to limit risk.
+SKETCH|Offline evaluation (baselines, slices, perturbation);Shadow deployment;Canary release (small % traffic);A/B test;Full rollout + monitoring|0>1,1>2,2>3,3>4|Draw as a staircase of increasing exposure.
+PT|1|Baselines & metrics|Compare against **random, simple heuristic, zero-rule and human** baselines; use task metrics (F1, AUC, RMSE) and **slice-based** evaluation (per region, device) to catch hidden failures.
+PT|1|Robustness tests|**Perturbation** (add noise), **invariance** (changing a sensitive attribute must not change the output), **directional expectation** (more rooms ⇒ higher price), **calibration** (predicted 70 % ≈ 70 % actual).
+PT|1|Batch vs online prediction|**Batch**: predictions computed periodically and stored (recommendations overnight). **Online**: computed on request with low latency (fraud check at payment).
+PT|1|Release strategies|**Shadow**: new model runs in parallel, outputs logged but not used. **Canary**: small % of users get the new model. **A/B test**: randomized split with a statistical comparison. Rollback if metrics drop.
+PT|1|Data & model tests|Schema/data validation, feature unit tests, training–serving skew checks, model quality gates, and monitoring for **data drift** and **concept drift**.
+END|**Conclusion [1M]:** a model is "done" only when it beats baselines offline **and** proves itself on live traffic under monitoring.
+ENDQ
+
+Q|★★★|Unit 4 · 2024 syllabus|U4|6M|Explain the MLOps lifecycle, its capabilities and the role of DataOps.
+DEF|**MLOps** is a set of practices combining **ML, DevOps and data engineering** to **build, deploy and maintain ML models in production reliably and efficiently**. It automates the path from experiment to production and keeps models healthy afterwards.
+SKETCH|Data ingestion & validation (DataOps);Feature engineering / feature store;Training + experiment tracking;Model registry;CI/CD deployment;Monitoring;Continuous training trigger|0>1,1>2,2>3,3>4,4>5,5>6,6>2|Draw the lifecycle as a loop — monitoring triggers retraining.
+PT|1|CI — continuous integration|Tests not only code but also **data and models**: unit tests, data validation, training pipeline tests.
+PT|1|CD — continuous delivery|Automatically packages a **registered model** and deploys it as a prediction service (container, endpoint) with approval gates.
+PT|1|CT — continuous training|Retrains models automatically when **new data arrives, drift is detected or performance drops**; the new candidate still passes evaluation before promotion.
+PT|1|Capabilities|**Experiment tracking** (MLflow), **reproducible pipelines**, **feature store**, **model registry** with versions/stages, **monitoring** (latency, accuracy, drift), lineage and governance.
+PT|1|DataOps|Applies DevOps ideas to **data pipelines**: automated ingestion, **data contracts**, quality checks, lineage and versioned datasets — the trusted foundation MLOps builds on. **Data drift** = input distribution changes; **concept drift** = input → output relationship changes.
+END|**Maturity [1M]:** level 0 manual; level 1 automated training pipeline (CT); level 2 fully automated CI/CD of pipelines.
+ENDQ
+
+Q|★★|Unit 4 · 2024 syllabus|U4|6M|Assess and mitigate ML risks; explain an AWS or Google Cloud MLOps reference architecture.
+DEF|**ML risk** is the chance that a model causes **harm or loss** — wrong decisions, unfair outcomes, security or compliance failures. Risk assessment identifies these risks for each stage of the ML lifecycle and adds **controls** to reduce them.
+PT|1|Risks|**Data risks** (bias, poor quality, privacy leaks), **model risks** (overfitting, drift, lack of explainability), **operational risks** (outages, latency, wrong version deployed), **security** (adversarial inputs, model theft), **compliance** (regulations).
+PT|1|Mitigation|Fairness and data-quality checks, **explainability tools**, monitoring + alerts, **versioning and rollback**, access control and encryption, **human review** for high-impact decisions, documentation (model cards).
+SKETCH|S3 data lake;AWS Glue (ETL);SageMaker Processing & Training;SageMaker Model Registry;SageMaker Endpoint;CloudWatch + Model Monitor|0>1,1>2,2>3,3>4,4>5|AWS: data in S3 → Glue → SageMaker train → registry → endpoint → monitor.
+PT|2|AWS architecture|Data stored in **S3**, cleaned with **Glue**; **SageMaker Pipelines** run processing, training and evaluation; approved models go to the **Model Registry**; deployed to a **SageMaker endpoint**; **Model Monitor + CloudWatch** track drift and latency; CodePipeline automates CI/CD.
+PT|1|Google Cloud equivalent|Cloud Storage / **BigQuery** → Dataflow → **Vertex AI Pipelines** (train, evaluate) → **Vertex Model Registry** → **Vertex Endpoints** → Vertex Model Monitoring; Cloud Build for CI/CD.
+ENDQ

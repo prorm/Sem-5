@@ -1,17 +1,11 @@
 """Last-minute sheets: most-asked questions + by-heart model answers, one bold A4 PDF per subject."""
-from build_parts import esc, work, read, codebox, re, json
-from studyos import md, render_tex, ACCENTS, courses, LASTMIN_NAMES
+from build_parts import esc, work, read, codebox, re, json, units
+from studyos import md, render_tex, ACCENTS, courses, LASTMIN_NAMES, master_answer
 
 
 def read_lastmin():
-    subjects, cur, q, code = {}, None, None, None
+    subjects, cur = {}, None
     for raw in read('lastmin.data').splitlines():
-        if code is not None:
-            if raw == 'ENDCODE':
-                q['body'].append(('CODE', code)); code = None
-            else:
-                code[2].append(raw)
-            continue
         if not raw.strip() or raw.startswith('#'):
             continue
         kind, _, rest = raw.partition('|')
@@ -20,59 +14,57 @@ def read_lastmin():
             cur = subjects[c] = dict(tag=tag, rules=[], strip=[], qs=[])
         elif kind == 'RULE': cur['rules'].append(rest)
         elif kind == 'STRIP': cur['strip'].append(rest.split('|', 1))
-        elif kind == 'Q':
-            stars, seen, unit, marks, text = rest.split('|', 4)
-            q = dict(stars=stars, seen=seen, unit=unit, marks=marks, text=text, body=[])
-            cur['qs'].append(q)
-        elif kind == 'CODE':
-            label, lang = rest.split('|', 1)
-            code = (label, lang, [])
-        elif kind in ('L', 'FLOW', 'TH', 'TR', 'F', 'TIP'):
-            q['body'].append((kind, rest))
-        else:
-            raise ValueError(raw)
-    tex = sorted({b[1].split('|')[0] for s in subjects.values() for q in s['qs'] for b in q['body'] if b[0] == 'F'})
+    for code, subj in subjects.items():
+        subj['qs'] = acts_questions(code) if code == 'CI51' else read_last(code)
+    tex = sorted({p[1].split('|')[0] for s in subjects.values() for q in s['qs'] for p in q['ma']['parts'] if p[0] == 'FORMULA'})
     return subjects, render_tex(tex)
 
-def _flow(text):
-    steps = [s.strip() for s in text.split(' > ')]
-    return '<div class="lm-flow">' + '<i>→</i>'.join(f'<span>{md(s)}</span>' for s in steps) + '</div>'
+def read_last(code):
+    qs, q, buf = [], None, None
+    for raw in (work / f'{code}.last').read_text(encoding='utf-8-sig').splitlines():
+        if buf is not None:
+            if raw == 'ENDCODE':
+                q['ma']['parts'].append(('CODE', (buf[0], buf[1], buf[2]))); buf = None
+            else:
+                buf[2].append(raw)
+            continue
+        if not raw.strip() or raw.startswith('#'):
+            continue
+        kind, _, rest = raw.partition('|')
+        if kind == 'Q':
+            stars, seen, unit, marks, text = rest.split('|', 4)
+            q = dict(stars=stars, seen=seen, unit=unit, marks=marks, ma=dict(q=text, marks=int(re.findall(r'\d+', marks)[-1]), parts=[], twists=[]))
+            qs.append(q)
+        elif kind == 'CODE':
+            label, lang = rest.split('|', 1)
+            buf = (label, lang, [])
+        elif kind == 'TWIST': q['ma']['twists'].append(rest)
+        elif kind == 'ENDQ': q = None
+        elif kind in ('DEF', 'SKETCH', 'GRID', 'PT', 'TT', 'TH', 'TR', 'OUT', 'FORMULA', 'END'):
+            q['ma']['parts'].append((kind, rest))
+        else:
+            raise ValueError(f'{code}.last: {raw[:70]}')
+    return qs
+
+def acts_questions(code):
+    from studyos import read_acts, positions
+    acts = read_acts(code)
+    qs = []
+    for tid, t in acts['topics'].items():
+        unit = next(f'U{n}' for (c, n), (_, _, rec) in units.items() if c == code for _, x, _ in rec if x == tid)
+        seen = ' · '.join(p[0].replace(' · ', ' ', 1) for p in t['pyq'][:3])
+        for ma in t['mas']:
+            qs.append(dict(stars='★' * t['stars'] + '☆' * (3 - t['stars']), seen=seen, unit=unit, marks=f'{ma["marks"]}M', ma=ma))
+    order = {'U3': 0, 'U4': 1, 'U5': 2}
+    return sorted(qs, key=lambda q: (order[q['unit']], -q['stars'].count('★')))
 
 def _q(n, q, tex):
-    out, head, rows = [], None, []
-    def flush():
-        nonlocal head, rows
-        if head:
-            h = ''.join(f'<th>{md(c)}</th>' for c in head)
-            b = ''.join('<tr>' + ''.join(f'<td>{md(c)}</td>' for c in r) + '</tr>' for r in rows)
-            out.append(f'<table class="lm-table"><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>')
-        head, rows = None, []
-    bullets = []
-    def flush_b():
-        if bullets:
-            out.append('<ul class="lm-pts">' + ''.join(f'<li>{md(b)}</li>' for b in bullets) + '</ul>')
-            bullets.clear()
-    for kind, body in q['body']:
-        if kind != 'TR' and head: flush()
-        if kind != 'L': flush_b()
-        if kind == 'L': bullets.append(body)
-        elif kind == 'FLOW': out.append(_flow(body))
-        elif kind == 'TH': head = body.split('|')
-        elif kind == 'TR': rows.append(body.split('|'))
-        elif kind == 'F':
-            t, fb = body.split('|', 1)
-            out.append(f'<div class="lm-formula" title="{esc(fb, quote=True)}">{tex[t]}</div>')
-        elif kind == 'CODE':
-            label, lang, lines = body
-            out.append(codebox(label, lang, lines))
-        elif kind == 'TIP':
-            out.append(f'<p class="lm-tip"><b>HOOK</b>{md(body)}</p>')
-    flush(); flush_b()
-    hot = ' hot' if q['stars'] == '★★★' else ''
-    return (f'<article class="lm-card{hot}"><header><span class="lm-n">{n:02}</span>'
+    sheet = master_answer('', q['ma'], tex)
+    hot = ' hot' if q['stars'].count('★') == 3 else ''
+    return (f'<article class="lm-q{hot}" id="q{n}"><header class="lm-qh"><span class="lm-n">Q{n:02}</span>'
             f'<div class="lm-meta"><span class="lm-stars">{q["stars"]}</span><span class="lm-pill">{esc(q["unit"])}</span>'
-            f'<span class="lm-pill mk">{esc(q["marks"])}</span><span class="lm-seen">{esc(q["seen"])}</span></div></header>'
-            f'<h3>{esc(q["text"])}</h3><div class="lm-body">{"".join(out)}</div></article>')
+            f'<span class="lm-pill mk">{esc(q["marks"])}</span><span class="lm-seen">Seen in: {esc(q["seen"])}</span></div>'
+            f'<h2>{esc(q["ma"]["q"])}</h2></header>{sheet}</article>')
 
 LM_CSS = r'''
 @page {size:A4 portrait;margin:12mm 11mm}
@@ -131,6 +123,24 @@ body.lm {margin:0;background:#fff;color:#1C1917;font:9.4pt/1.45 var(--body)}
 .lm .codebar .copy {display:none}
 .lm .codebox pre {margin:0;padding:1.4mm 2mm;white-space:pre-wrap;overflow-wrap:anywhere}
 .lm .codebox code {background:none;font:7.3pt/1.32 var(--mono);color:inherit;padding:0}
+.lm-q {margin:0 0 5mm}
+.lm-q + .lm-q {break-before:page;page-break-before:always}
+.lm-qh {display:grid;grid-template-columns:auto 1fr;gap:1mm 3.5mm;align-items:center;padding:2.6mm 3.4mm;border-radius:12px;
+  background:linear-gradient(120deg,#1C1917,color-mix(in srgb,var(--accent) 80%,#1C1917));color:#fff;break-after:avoid;page-break-after:avoid}
+.lm-qh .lm-n {color:#fff;font-size:20pt;grid-row:span 2}
+.lm-qh .lm-pill {color:#fff;border-color:rgba(255,255,255,.35)}
+.lm-qh .lm-pill.mk {background:#ECFDF5;color:#047857}
+.lm-qh .lm-stars {color:#FCD34D}
+.lm-qh .lm-seen {color:rgba(255,255,255,.78)}
+.lm-qh h2 {font-size:12.5pt;line-height:1.25;margin:0;grid-column:2}
+.lm .ma-sheet {margin-top:2.2mm}
+.lm .ma-q {display:none}
+.lm .ma-head {margin-bottom:1mm}
+.lm-toc {columns:2;column-gap:6mm;font-size:8.6pt;margin:0;padding-left:0;list-style:none}
+.lm-toc li {break-inside:avoid;padding:.8mm 0;border-bottom:1px dotted #E7E5E4;display:grid;grid-template-columns:9mm 1fr auto;gap:1.5mm}
+.lm-toc b {font:700 8pt var(--mono);color:var(--accent)}
+.lm-toc span.u {font:700 7pt var(--mono);color:#78716C}
+.lm-front {break-after:page;page-break-after:always}
 .lm-end {margin-top:4mm;border-radius:12px;padding:4mm 5mm;color:#fff;background:linear-gradient(120deg,#1C1917,var(--accent));break-inside:avoid}
 .lm-end h2 {font-size:16pt;margin-bottom:1.5mm}
 .lm-end ol {margin:0;padding-left:5mm;font-size:9pt}
@@ -141,24 +151,27 @@ def lastmin_document(code, data, tex, css):
     accent, wash = ACCENTS[code]
     s = data[code]
     qs = s['qs']
-    n3 = sum(q['stars'] == '★★★' for q in qs)
-    units = sorted({q['unit'] for q in qs})
+    n3 = sum(q['stars'].count('★') == 3 for q in qs)
+    units_ = sorted({q['unit'] for q in qs})
     rules = ''.join(f'<div>{md(r)}</div>' for r in s['rules'])
     strip = ''.join(f'<div><b>{esc(k)}</b><span>{md(v)}</span></div>' for k, v in s['strip'])
     cards = ''.join(_q(i, q, tex) for i, q in enumerate(qs, 1))
+    toc = ''.join(f'<li><b>Q{i:02}</b><span>{esc(q["ma"]["q"])}</span><span class="u">{q["unit"]} · {esc(q["marks"])}</span></li>' for i, q in enumerate(qs, 1))
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             f'<title>{code} · Last-Minute Sheet</title><style>{css}\n{LM_CSS}</style></head>'
             f'<body class="lm" style="--accent:{accent};--wash:{wash}">'
             f'<header class="lm-cover"><div class="lm-kick">LAST-MINUTE SHEET · CIE II · UNITS 3–5</div>'
             f'<h1>{code}<em>{esc(name)}</em></h1><p>{esc(s["tag"])}</p>'
             f'<div class="lm-stats"><span>{len(qs)} MOST-ASKED QUESTIONS</span><span>{n3} × ★★★</span>'
-            f'<span>{" · ".join(units)}</span><span>MODEL ANSWERS TO LEARN BY HEART</span></div></header>'
-            '<div class="lm-how"><div><b>1 · READ</b>Say each bold keyword aloud — those are what examiners tick.</div>'
-            '<div><b>2 · COVER</b>Hide the answer, write the flow / table from memory.</div>'
-            '<div><b>3 · CHECK</b>Compare, fix one thing, move on. Don\'t re-read twice.</div></div>'
+            f'<span>{" · ".join(units_)}</span><span>FULL MODEL ANSWERS + DIAGRAMS</span></div></header>'
+            '<div class="lm-front">'
+            '<div class="lm-how"><div><b>1 · READ</b>Read the answer once; say every highlighted keyword aloud.</div>'
+            '<div><b>2 · DRAW</b>Redraw the exam sketch from memory in under 90 seconds.</div>'
+            '<div><b>3 · WRITE</b>Cover the page and write definition + points; check the [nM] tags.</div></div>'
             f'<div class="lm-sec">GOLDEN RULES FOR THE HALL</div><div class="lm-rules">{rules}</div>'
             f'<div class="lm-sec">MEMORISE THIS STRIP</div><div class="lm-strip">{strip}</div>'
-            f'<div class="lm-sec">MOST-ASKED QUESTIONS · MODEL ANSWERS</div><div class="lm-cards">{cards}</div>'
+            f'<div class="lm-sec">QUESTIONS IN THIS SHEET</div><ol class="lm-toc">{toc}</ol></div>'
+            f'<div class="lm-cards">{cards}</div>'
             '<section class="lm-end"><h2>Walking into the hall</h2><ol>'
             '<li>Read all questions once; pick the two you can draw.</li>'
             '<li>Definition → diagram → bold keywords → one example, for every part.</li>'

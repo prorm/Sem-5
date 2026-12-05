@@ -232,6 +232,12 @@ strong.kw {font-weight:700;background:linear-gradient(transparent 58%,color-mix(
 .sketch {display:block;width:min(100%,560px);height:auto;margin:0 auto;color:var(--accent)}
 .sketch rect {fill:color-mix(in srgb,var(--accent) 9%,var(--card));stroke:currentColor;stroke-width:1.2}
 .sketch line {stroke:currentColor;stroke-width:1.3}
+.sketch path.back {fill:none;stroke:currentColor;stroke-width:1.2;stroke-dasharray:5 4}
+.sketch.grid {width:min(100%,400px)}
+.sketch.grid rect.cell {fill:var(--card);stroke:color-mix(in srgb,var(--ink) 35%,transparent)}
+.sketch.grid rect.pit {fill:#FEE2E2;stroke:#B91C1C} .sketch.grid rect.wum {fill:#FDE68A;stroke:#A16207}
+.sketch.grid rect.agent {fill:#DBEAFE;stroke:#1D4ED8} .sketch.grid rect.safe {fill:#DCFCE7;stroke:#15803D} .sketch.grid rect.gold {fill:#FEF9C3;stroke:#CA8A04}
+.sketch.grid text.ax {font:700 11px var(--mono);fill:var(--muted)}
 .sketch text {fill:var(--ink);font:600 11.5px var(--body);text-anchor:middle;dominant-baseline:middle}
 .ma-pt {display:grid;grid-template-columns:3rem 1fr;gap:.4rem;padding:.4rem 0;border-bottom:1px dashed #e7dcc8}
 [data-theme="dark"] .ma-pt {border-color:#2d2a25}

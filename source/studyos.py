@@ -94,6 +94,8 @@ def read_acts(code):
 # ------------------------------------------------------------------ exam-sketch diagram (top → bottom, auto height)
 def sketch_svg(labels, edges):
     n = len(labels)
+    back = [(a, b) for a, b in edges if b <= a]
+    edges = [(a, b) for a, b in edges if b > a]
     indeg = [0] * n
     for a, b in edges:
         indeg[b] += 1
@@ -134,7 +136,7 @@ def sketch_svg(labels, edges):
             for k, i in enumerate(items):
                 pos[i] = (x0 + k * (bw + gap), y, bw, bh, wrapped[i])
             y += bh + 26
-    H = y - 16
+    H = y - 16 + (30 if chain and back else 0)
     out = [f'<svg class="sketch" viewBox="0 0 {W} {H:.0f}" role="img" aria-label="{esc(" → ".join(labels), quote=True)}">'
            '<defs><marker id="sk-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>']
     for a, b in edges:
@@ -147,11 +149,45 @@ def sketch_svg(labels, edges):
         else:
             x1, y1, x2, y2 = ax + aw, ay + ah / 2, bx - 3, by + bh / 2
         out.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" marker-end="url(#sk-tip)"/>')
+    for a, b in back:
+        ax, ay, aw, ah, _ = pos[a]
+        bx, by, bw, bh, _ = pos[b]
+        if chain:
+            x1, y1, x2, y2 = ax + aw / 2, ay + ah, bx + bw / 2, by + bh + 3
+            d = f'M {x1:.1f} {y1:.1f} C {x1:.1f} {y1 + 24:.1f} {x2:.1f} {y2 + 24:.1f} {x2:.1f} {y2:.1f}'
+        else:
+            x1, y1, x2, y2 = ax + aw, ay + ah / 2, bx + bw + 3, by + bh / 2
+            bulge = max(x1, x2) + 34
+            d = f'M {x1:.1f} {y1:.1f} C {bulge:.1f} {y1:.1f} {bulge:.1f} {y2:.1f} {x2:.1f} {y2:.1f}'
+        out.append(f'<path class="back" d="{d}" marker-end="url(#sk-tip)"/>')
     for i in range(n):
         x, y0, w, h, rows_ = pos[i]
         out.append(f'<rect x="{x:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{h}" rx="7"/>')
         for j, r in enumerate(rows_):
             out.append(f'<text x="{x + w / 2:.1f}" y="{y0 + h / 2 + 14 * (j - (len(rows_) - 1) / 2):.1f}">{esc(r)}</text>')
+    out.append('</svg>')
+    return ''.join(out)
+
+def grid_svg(rows):
+    cell, pad = 92, 26
+    n = len(rows)
+    out = [f'<svg class="sketch grid" viewBox="0 0 {pad + cell * 4 + 6} {cell * n + pad}" role="img" aria-label="Wumpus world grid">']
+    for r, row in enumerate(rows):
+        y = cell * r + 4
+        out.append(f'<text class="ax" x="12" y="{y + cell / 2:.0f}">{n - r}</text>')
+        for c, txt in enumerate(row.split(';')):
+            x = pad + cell * c
+            toks = txt.replace(',', ' ').split()
+            words = [t for t in txt.split(' ') if not re.match(r'^\d,\d$', t)]
+            cls = 'pit' if any(t.startswith('P') for t in words) else 'wum' if any(t.startswith('W') for t in words) \
+                else 'agent' if 'A' in words else 'safe' if 'OK' in words else 'gold' if 'G' in words else ''
+            out.append(f'<rect class="cell {cls}" x="{x}" y="{y}" width="{cell - 4}" height="{cell - 4}" rx="6"/>')
+            label = txt.replace('!', ' ✓')
+            parts_ = textwrap.wrap(label, 9) or ['']
+            for j, line in enumerate(parts_):
+                out.append(f'<text x="{x + (cell - 4) / 2:.0f}" y="{y + (cell - 4) / 2 + 14 * (j - (len(parts_) - 1) / 2):.0f}">{esc(line)}</text>')
+    for c in range(4):
+        out.append(f'<text class="ax" x="{pad + cell * c + (cell - 4) / 2:.0f}" y="{cell * n + 18}">{c + 1}</text>')
     out.append('</svg>')
     return ''.join(out)
 
@@ -217,6 +253,10 @@ def master_answer(code, ma, tex):
             edges = [tuple(map(int, e.split('>'))) for e in edges.split(',')]
             out.append(f'<figure class="ma-sketch"><p class="sk-note">✎ {md(note)}</p>{sketch_svg(labels.split(";"), edges)}'
                        '<figcaption>Exam sketch · redraw in under 90 seconds</figcaption></figure>')
+        elif kind == 'GRID':
+            *rows, note = body.split('|')
+            out.append(f'<figure class="ma-sketch"><p class="sk-note">✎ {md(note)}</p>{grid_svg(rows)}'
+                       '<figcaption>Exam sketch · 4 × 4 grid, [1,1] bottom-left</figcaption></figure>')
         elif kind == 'PT':
             m, head, text = body.split('|', 2)
             num += 1
@@ -244,7 +284,7 @@ def master_answer(code, ma, tex):
             f'<span class="ma-target">Engineered for {ma["marks"]}M CIE · scale up below</span>'
             '<button type="button" class="ma-blur js-only" aria-pressed="false">Practice blind</button></div>'
             f'<p class="ma-q"><span>Q.</span>{esc(ma["q"])}</p><div class="ma-body">{"".join(out)}</div>'
-            f'<div class="twist"><h6>If they twist the question…</h6><ul>{twists}</ul></div></div>')
+            + (f'<div class="twist"><h6>If they twist the question…</h6><ul>{twists}</ul></div>' if twists else '') + '</div>')
 
 def _table_trusted(head, rows, cls):
     return parts.table(head, rows, cls, trusted=True)
