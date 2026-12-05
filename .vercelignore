@@ -1,0 +1,8 @@
+# Static site only: keep build tooling out of the deployment so Vercel does not detect Python.
+source/
+build/
+setup.bat
+build.bat
+.venv/
+.playwright-browsers/
+_to_delete/
