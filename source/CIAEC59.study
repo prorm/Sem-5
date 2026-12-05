@@ -1,0 +1,158 @@
+UNIT|CIAEC59|3|Jenkins continuous integration|Explain a commit-to-test pipeline and identify exactly what the controller, agent, plugin and trigger do.
+T|Continuous integration and Jenkins architecture|jenkins
+I|Every time a teammate contributes a change, turn it into a small automatic build and test run while the change is still fresh.
+B|Define CI and SCM|Continuous integration integrates changes frequently and validates them through automated builds and tests. Jenkins reads the configured source control repository, branch/revision and credentials if needed. A Jenkinsfile can live in that repository.
+B|Label roles|The Jenkins controller schedules and orchestrates builds. Agents, called slave nodes in some notes, run assigned jobs on suitable executors. Labels select agents with the right environment. Plugins extend features such as Git, Pipeline and JUnit.
+B|Trace jobs|A webhook, polling, schedule or manual trigger queues work. Checkout, build and test on an agent. Post-build actions publish tests, archive artifacts or notify a team based on result. Team repairs failures quickly.
+D|Commit>Webhook or poll>Controller queue>Agent tests>Reports|Draw Jenkins controller separately from agents, and the Git repository as the source.
+M|Trigger starts. Agent runs. Post action reports.
+X|A pull request posts a webhook. Jenkins queues a Linux-labelled build, checks out the proposed revision and runs Maven tests. The resulting test report identifies a failing case, so the team fixes the PR before integrating it.
+T|Freestyle vs Pipeline and a Jenkinsfile|jenkinsfile
+I|A Freestyle job is a recipe entered in a form. A Pipeline is a recipe versioned with the code it builds.
+B|Compare job forms|Freestyle uses UI-configured steps and post-build actions for simple jobs. Pipeline defines stages, agents and post conditions in code, supports review/versioning, and can model parallel or multi-environment work.
+B|Name the prerequisites|Install Jenkins using a suitable package, WAR or container and compatible Java where needed. Configure the admin setup, credential storage, SCM integration, required plugins and network access from the agent.
+B|Explain the result|Build agents need the build tools and dependencies. Checkout retrieves the exact revision. A failing shell step fails the stage, and post/always can still publish any test report produced.
+V|Choice|Use when|Exam detail
+R|Freestyle|Short single build with simple UI configuration|Configure SCM, trigger and build/post steps
+R|Pipeline|Reviewable multi-stage CI|Jenkinsfile, agents, stages and post
+M|Pipeline keeps the build recipe beside application changes.
+C|Jenkinsfile · Declarative Pipeline|groovy
+pipeline {
+  agent { label 'linux-maven' }
+  options { skipDefaultCheckout() }
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Test') { steps { sh 'mvn -B test' } }
+  }
+  post {
+    always { junit testResults: '**/target/surefire-reports/*.xml',
+                   allowEmptyResults: true }
+  }
+}
+ENDCODE
+W|The agent label selects a Linux build node with Maven.|Explicit checkout reads the SCM revision for this Pipeline job.|JUnit publication runs after success or failure when test files exist.
+UNIT|CIAEC59|4|Ansible configuration management|Write an inventory and a playbook, then explain why an unchanged second run is a success.
+T|Configuration management, architecture and prerequisites|ansible
+I|A fleet of machines should follow the same checklist. Automating it makes the checklist repeatable and inspectable.
+B|Define configuration management|Express desired machine state, such as a service being installed and active. Use automation to reduce drift, manual mistakes and undocumented changes and to repeat the same configuration across environments.
+B|Label the architecture|A control node runs Ansible, inventory identifies managed hosts and groups, a playbook targets hosts and orders tasks, and modules carry out actions. Linux commonly uses SSH, with remote Python required by many modules and suitable privilege escalation.
+B|Explain execution checks|Test inventory and access first. Setup gathers facts as configured. Ad hoc commands suit one task. Playbooks express repeatable multi-task runs. Check mode previews supported changes and diff mode can show differences. Protect secrets using Ansible Vault or a managed secret store.
+D|Control node + inventory>Playbook tasks>SSH to managed hosts>Module reports|Draw two managed hosts and write changed/ok/failed below them.
+M|Inventory says where. Playbook says what. Module says how.
+C|Terminal · Control-node setup|shell
+python -m pip install ansible
+ansible -i inventory.ini web -m ansible.builtin.ping
+ansible-playbook -i inventory.ini site.yml --check --diff
+ansible-playbook -i inventory.ini site.yml
+ENDCODE
+W|Install Ansible on a supported control environment and create the web group in inventory.|The ping module tests login and a usable module runtime, not ICMP.|Check mode previews supported changes. The final command applies desired state.
+T|YAML, variables, handlers and idempotency|playbook
+I|Ask for a result such as “package present.” The system can then skip work when the result is already true.
+B|Explain YAML shape|Indent with spaces. A play selects hosts and privilege. A playbook contains plays. tasks is a list. Use a module name with parameters. Variables can come from play vars, inventory/group data or supplied values.
+B|Explain handlers|A task that reports changed can notify a named handler. The handler normally runs once after the relevant tasks, even if notified by several. Use it for a restart after deploying a changed config.
+B|Explain idempotency|An idempotent task reaches the same end state if run again. Prefer declarative modules and guards for necessary commands. Report changed appropriately. Check mode support varies by module.
+D|Read desired state>Compare actual>Converge if needed>Notify on change|Track changed and unchanged on separate branches in a hand sketch.
+M|Changed task notifies. Same desired state should yield no repeat change.
+C|site.yml · Install and configure a web service|yaml
+- name: Configure Linux web nodes
+  hosts: web
+  become: true
+  vars:
+    web_package: nginx
+  tasks:
+    - name: Install web package
+      ansible.builtin.package:
+        name: "{{ web_package }}"
+        state: present
+    - name: Set the welcome page
+      ansible.builtin.copy:
+        content: "Hello from Ansible\n"
+        dest: /var/www/html/index.html
+        mode: '0644'
+      notify: Restart web service
+    - name: Enable and start web service
+      ansible.builtin.service:
+        name: "{{ web_package }}"
+        state: started
+        enabled: true
+  handlers:
+    - name: Restart web service
+      ansible.builtin.service:
+        name: "{{ web_package }}"
+        state: restarted
+ENDCODE
+W|An inventory group named web supplies hosts. The example assumes Debian-style nginx document root.|Package, file and service tasks describe desired state.|The file task notifies the handler only on a change, so an unchanged rerun avoids a restart.
+T|Roles, reuse and Ansible Galaxy|galaxy
+I|Turn a useful playbook into a kit another team can plug in by changing a few variables.
+B|Describe a role|A role groups tasks/main.yml, handlers/main.yml, defaults/main.yml, optionally vars, files, templates and meta. Defaults expose configurable values. Template files can use Jinja variables.
+B|Consume roles safely|Reference a role in a play. Ansible Galaxy distributes roles and collections. A collection packages content under a namespace and may include roles, modules and plugins. Pin reviewed dependency versions in a requirements file.
+B|Explain reuse|Separate web-service tasks from environment host groups and policy-specific vars. Review external role behavior, test on staging hosts and protect credentials.
+D|Inventory + variables>Reusable role>Tasks / handlers>Configured hosts|For a directory diagram, branch the role to defaults, tasks, templates and handlers.
+M|Role packages repeatable work. Collection packages related automation content.
+C|Terminal · Create a reusable role|shell
+ansible-galaxy role init roles/webserver
+ansible-galaxy install -r requirements.yml
+ansible-playbook -i inventory.ini site.yml
+ENDCODE
+W|Role init creates the reusable folder structure.|Requirements describes reviewed modules or roles for the team’s project.|The playbook uses webserver under roles and supplies environment-specific variables.
+UNIT|CIAEC59|5|Kubernetes orchestration and application capstone|Draw what keeps Pods running, what sends traffic to them and what keeps their data after a restart.
+T|Pods, ReplicaSets, Deployments, namespaces and Jobs|k8s
+I|Tell the cluster how many copies you want. Its controllers keep checking whether the real count matches that instruction.
+B|Define workloads|A Pod is the unit of scheduling and can contain containers that share a network namespace and volumes. A ReplicaSet maintains desired matching Pod count. A Deployment owns ReplicaSets and manages declarative updates and rollbacks.
+B|Explain control plane and scheduling|The API server accepts object changes, controllers reconcile state, and the scheduler binds pending Pods to feasible nodes using resource requests and constraints. A node’s kubelet runs its assigned Pods. The scheduler chooses placement while controllers decide how many.
+B|Explain namespace and batch|Namespaces scope many objects and policies within a cluster. Use labels and selectors consistently. A Job runs Pods to successful completion, with retries and configurable parallelism. A Deployment targets continuously running replicas.
+G|Deployment;ReplicaSet;Pod A;Pod B;Scheduler;Node|0>1,1>2,1>3,4>5
+M|Deployment rolls out. ReplicaSet counts. Scheduler places. Job completes.
+X|A Deployment wants three matching replicas and one Pod fails. Its ReplicaSet creates a replacement. The scheduler places that pending Pod on a feasible node. Avoid overlapping selectors on independent controllers because they may contend for management of the same Pods.
+T|Networking, Services and persistent storage|services
+I|Pods can move and change addresses. Give clients a stable front door and let data outlive the current container.
+B|Explain networking|Pods get IP addresses. A Service offers a stable endpoint and commonly selects backend Pods by matching labels. ClusterIP is internal, NodePort opens a port on nodes and LoadBalancer can provision external access through a supported provider.
+B|Distinguish storage objects|A PersistentVolume describes cluster storage. A PersistentVolumeClaim is a namespaced request for capacity and access mode. A bound claim is mounted by the Pod. StorageClass can enable dynamic provisioning. Reclaim policy and access modes govern what happens after release and how volumes may be attached.
+B|Diagnose frequently|Check selector matches, readiness and endpoints when Service traffic fails. Use describe and event logs if a Pod cannot mount storage. Pod recreation can preserve data through the same claim provided the volume persists.
+G|Client;Service;Ready Pod;PVC;PV|0>1,1>2,2>3,3>4
+V|Object|Purpose|Clue
+R|Service|Stable network target|Label selector, port, targetPort
+R|PVC|Storage request|Size, access mode, StorageClass
+R|PV|Storage supply|Capacity, provisioner, reclaim policy
+M|Service selects Pods. PVC binds storage. A Pod mounts the claim.
+X|Service selector app=notes reaches Pods labelled app=notes; a typo app=note can leave it with no usable endpoints. A 1 GiB PVC can bind suitable storage and remain available to a replacement Pod under the same deployment policy.
+T|Deploy, scale, inspect and collaborate|capstone
+I|Ship a small app, give it a name clients can reach, and prove you can recover when load or a rollout changes.
+B|Set up the capstone|Define a Deployment with an image, replicas, matching selector/template labels, container port and resource requests. Define a Service targeting those labels. Use a namespace and add readiness/liveness as appropriate.
+B|Operate the app|Apply manifests, check rollout and pods, verify endpoints and traffic, inspect logs/events, and rollback an unhealthy deployment. Horizontal scaling adds replicas. Vertical scaling changes resources, and cluster scaling adds/removes nodes. HPA adjusts replicas from configured metrics.
+B|Name teams and tools|Developers own app/tests, platform teams build delivery and runtime guardrails, and operations/SRE monitor reliability and incident response. Git, Jenkins, Ansible, Kubernetes and telemetry each handle a different part of delivery.
+M|Apply the desired state, check rollout and endpoints, then scale or revert.
+D|Build image>Apply manifests>Validate service>Scale or roll back|Write owner and a check under each stage if asked for a team/tool flow.
+C|demo.yaml · Deployment and Service|yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: demo}
+  template:
+    metadata:
+      labels: {app: demo}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.28-alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo
+spec:
+  selector: {app: demo}
+  ports:
+    - port: 80
+      targetPort: 80
+ENDCODE
+W|kubectl apply -f demo.yaml creates the app and matching ClusterIP Service.|kubectl rollout status deployment/demo and kubectl get pods,svc verify startup.|Use kubectl port-forward svc/demo 8080:80 to check it, and kubectl scale deployment/demo --replicas=3 to scale.
+

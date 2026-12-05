@@ -1,0 +1,103 @@
+UNIT|CI54|3|Designing and deploying ML systems|Start with an outcome people care about, then define data, model and system checks that support it.
+T|Business objective, ML objective and iteration|lifecycle
+I|A good prediction matters only if someone can use it to make a better decision.
+B|Separate objectives|A business objective measures an outcome, such as fewer late deliveries. An ML objective specifies a prediction, horizon, loss and threshold. Define data/label timing, service limits, privacy and outcomes that a rule-based baseline should meet.
+B|Trace iterative development|Scope and set metrics. Collect and validate data. Build a baseline, split data and train, evaluate offline and online, then deploy and monitor. Use feedback to improve labels, requirements, features or models.
+B|Design system roles|Data pipelines prepare inputs, training learns parameters, the registry tracks versions, serving provides predictions and monitoring measures system and model behavior. Record data, code, configuration and model versions so an experiment is reproducible.
+D|Business need>Data and baseline>Train and evaluate>Deploy and monitor|Draw feedback back to the requirements and data boxes.
+M|Outcome, prediction, decision, feedback.
+X|A delivery team wants 20% fewer late parcels over a month. Predict lateness 30 minutes before arrival and alert dispatch when predicted risk exceeds the chosen threshold. Compare to a route-based baseline, allow under 100 ms p95 serving latency, then verify on a controlled rollout whether alerts actually reduce late deliveries.
+T|Reliability, scalability, maintainability and adaptability|quality
+I|A model is one component in a service that must survive load, bad input and changing conditions.
+B|Reliability and scalability|Reliability is correct, available operation over time. Use schema checks, timeouts and a safe fallback. Scalability is handling growth within limits, using batch inference, queues or horizontal replicas without losing latency and throughput targets.
+B|Maintainability and adaptability|Maintainability makes updates understandable and reversible through versioning, modular interfaces and tests. Adaptability is the ability to respond to changing input or goals, through monitored retraining or controlled configuration changes.
+B|Software quality challenges|ML adds evolving data, delayed feedback, model dependencies, training–serving skew, technical debt and reproducibility issues. Define who owns each monitor and how to roll back or fall back when guardrails fail.
+V|Attribute|Signal|Response
+R|Reliability|Error rate or missing features|Fallback and alert
+R|Scalability|p95 latency as traffic rises|Replicate or batch
+R|Maintainability|Hard-to-reproduce model build|Version artifacts, features and code
+R|Adaptability|Growing slice error|Investigate shift and retrain with validation
+M|Survive, grow, change safely, adjust.
+X|At 100 requests per second, one replica is stable. At 150, queueing violates p95. Add a replica after load testing and retain a cached baseline when an upstream features service fails. Archive the exact model and configuration so a bad promotion can be reversed.
+T|Evaluation, deployment and data/model tests|evaluation
+I|A strong result on yesterday’s worksheet is only the first test for tomorrow’s service.
+B|Evaluate offline and online|Use representative time/group splits and a baseline. Choose task metrics and check subgroup performance. Precision is how often positive predictions are correct, recall is how many actual positives you detect. An online A/B test compares outcomes by assignment and guardrails.
+B|Choose deployment mode|Batch predictions suit periodic scoring. Online serving suits low-latency responses. Shadow runs a second model without acting on its outputs. Canary exposes a small share to the new model. Blue/green switches between complete environments. Plan rollback before exposing users.
+B|Test data and models|Check schema, label quality, missingness, leakage, drift, reproducibility and inference interfaces. Set acceptance thresholds, run slice/evaluation and adversarial or edge-case checks appropriate to model quality, then test system latency and failure handling.
+F|\mathrm{Precision}=\frac{TP}{TP+FP},\quad\mathrm{Recall}=\frac{TP}{TP+FN},\quad F_1=\frac{2TP}{2TP+FP+FN}|Precision = TP/(TP+FP). Recall = TP/(TP+FN). F1 = 2TP/(2TP+FP+FN).
+M|Split before fitting. Offline predicts quality. Online checks the actual intervention.
+X|A detector has TP=18, FP=6 and FN=2. Precision=18/24=.75, recall=18/20=.90, and F1=36/44=.818. Start with shadow scoring. If a canary raises delivery alerts without improving lateness, check threshold, treatment compliance and slice results before promotion.
+UNIT|CI54|4|MLOps, DataOps and cloud case studies|Draw the release pipeline, explain the failure controls and map the same steps to AWS and Google Cloud.
+T|MLOps lifecycle, capabilities and DataOps|mlops
+I|A model needs ongoing operations because inputs, business rules and serving conditions keep changing.
+B|Define MLOps|MLOps combines practices and tooling to build, deploy and maintain ML systems repeatedly and reliably. Parts include artifact/version tracking, reproducible environments, pipelines, registry, monitoring and response.
+B|Trace release gates|Develop with tracked experiments. Prepare for production with CI tests and validated artifacts. Deploy a registered version under CD, monitor and recover. Continuous training (CT) may create a new candidate under evidence-based triggers. Promotion still requires checks.
+B|Connect DataOps|DataOps improves ingestion, data contracts, quality checks, lineage and reliable access. MLOps builds on these outputs to operate model training and serving. Data drift means input distribution changes. Concept drift means the relationship from input to target changes.
+D|Validated data>Train and evaluate>Register candidate>Deploy>Monitor|Draw a feedback line to data and training, with an approval gate before exposure.
+M|CI checks changes, CD moves releases, CT makes a candidate.
+X|A rejected category is now 12% of live records. DataOps catches an unexpected category at ingestion and checks upstream schema changes. MLOps compares canary and stable slice error, rolls back on the guardrail and retrains only with reviewed, corrected data.
+T|Assessing and mitigating ML risk|mlrisk
+I|Write down what could go wrong, who will notice and what they should do when it happens.
+B|Identify concrete failures|List data leakage, silent drift, bad labels, unstable latency, unfair slices, artifact mismatch and privacy exposure. Tie each to a stakeholder, failure symptom and consequence.
+B|Assess and plan|Estimate likelihood and impact, prioritize with a risk matrix or exposure, assign mitigation and contingency. Track owners and triggers. Mitigation reduces probability or impact. A contingency is the response if the risk materializes.
+B|Monitor service and models|Track infrastructure/latency, input data, model outputs or labeled performance, and business outcome. A shift alarm calls for diagnosis. Use a canary with thresholds and reversibility, and define data/model acceptance gates.
+V|Risk|Trigger|Mitigation and action
+R|Training/serving feature mismatch|Parity test fails|Shared logic, block release
+R|Prediction drift|Distribution alert|Check segments, verify with labels
+R|Latency outage|p95 exceeds service target|Return stable model or safe default
+M|Risk entry = owner, signal, prevention, response.
+X|If prediction-error labels arrive a week late, alert on input quality and output distribution immediately. Check labelled precision when it matures. If precision falls below the bound, route to the previous model and investigate the affected groups.
+T|AWS and Google Cloud reference architectures|cloud
+I|The cloud names change, but every pipeline needs storage, orchestration, a model version, serving and monitoring.
+B|Walk AWS|Store features/artifacts in S3 or a feature store. SageMaker Pipelines orchestrates processing, training and evaluation. Register model versions, gate approval, deploy to a SageMaker endpoint, and track endpoint/service signals and Model Monitor outputs with CloudWatch.
+B|Walk Google Cloud|Store source data in Cloud Storage or BigQuery. Use the course’s Vertex AI Pipelines terminology for orchestration and training, a model registry for version control, a managed endpoint for serving and monitoring for incidents.
+B|Walk the Cloud Deploy lab|Build a service container, push it to Artifact Registry, define the delivery pipeline plus targets and render/deploy a release. Verify a staging rollout, then promote to the next target. Course examples include Cloud Run and GKE. Preserve the prior known-good release.
+D|Store and validate>Pipeline train/test>Registry and approval>Endpoint>Monitor|Write AWS labels above the nodes and course Google Cloud labels below.
+V|Role|AWS course example|Google Cloud course example
+R|Storage|Amazon S3|Cloud Storage / BigQuery
+R|ML orchestration|SageMaker Pipelines|Vertex AI Pipelines
+R|Model versioning and serving|SageMaker registry + endpoint|Vertex AI registry + endpoint
+R|Service rollout/guardrails|Staged endpoint rollout and CloudWatch|Cloud Deploy targets and verification
+M|Registry tracks models. Artifact Registry stores the lab’s service images.
+X|A staging image returns healthy responses for known test requests. Promote that release and watch latency/error rates. If staging fails verification, hold promotion and inspect the image configuration and endpoint dependency.
+UNIT|CI54|5|Software testing, risk and project management|Write a test strategy, explain a risk response and show your scheduling and estimation calculations.
+T|Development testing, TDD and ML testing layers|tdd
+I|Try small pieces on their own first. Then make sure the pieces work together, and finally test what a user actually experiences.
+B|Explain development levels|Unit testing isolates a method/class, component testing checks interfaces between related units, and system testing exercises integrated behavior. Include assertions, nominal and invalid cases, and use test doubles for dependencies when isolation matters.
+B|Trace test-driven development|Write an executable test for the intended behavior and confirm it fails for the right reason (red). Make the smallest passing change (green). Refactor with tests still green. Run the full suite routinely.
+B|Extend to ML|Check data contracts, label timing and leakage, feature parity, performance overall and by slice, serving latency and fallback. Monitor after deployment and plan rollbacks. Statistical acceptance criteria and reproducible data snapshots make results interpretable.
+D|Write failing test>Implement to pass>Refactor>Repeat|Label Red, Green and Refactor on the first three boxes.
+M|Red exposes the gap. Green fills it. Refactor cleans the design.
+X|Add a fee rule: subtotal 100 gives fee 0, subtotal 99 gives fee 5, negative subtotal raises an error. Write the failing boundary assertion first, implement the rule and refactor. For an ML service, separately test missing-feature handling and a held-out slice acceptance threshold.
+T|Project risk, plan-driven and agile planning|planning
+I|A plan spells out the route and who owns each leg. A risk register states what could block the route.
+B|Risk process|Identify project, product and business risks. Analyze likelihood and severity. Plan avoidance, minimization or contingency and monitor triggers and ownership. A register holds the event, priority, mitigation, response, owner and status.
+B|Plan-driven planning|Use an upfront plan with scope, resources, milestones, deliverables, schedule, estimates, risks and monitoring approach. Refine it at checkpoints as evidence changes. Works well where coordination or compliance needs early commitments.
+B|Agile planning|Prioritize backlog items by value, estimate them, select within capacity and revise after iterations. A release plan spans iterations. Velocity reflects a team’s observed throughput and is meaningful only when scope and capacity are interpreted.
+D|Identify risks>Assess>Plan responses>Monitor and revise|Add one risk-register line beneath your diagram.
+F|\mathrm{Risk\ exposure}=p\cdot\mathrm{impact}|Risk exposure = probability × impact
+M|Plans track commitments. Iteration planning adapts the next slice.
+X|A provider change has probability .25 and impact eight delayed days, giving exposure of two expected days. Assign the integration lead, prototype a replacement in advance, and switch providers if the current API passes its retirement date with no working migration.
+T|Scheduling, critical path and slack|cpm
+I|Some tasks can happen in parallel. The project finishes only after the last required chain finishes.
+B|Build an activity network|List durations and predecessors, then draw linked activities. The forward pass takes the maximum predecessor finish. The backward pass starts at project end and takes the minimum successor start.
+B|Calculate float|Earliest finish = earliest start + duration. Latest start = latest finish − duration. Slack = LS − ES = LF − EF. Zero-slack activities form a critical path in the simple unconstrained network.
+B|Explain management|Show milestones, use a Gantt chart for timing and assignments and a network for dependencies. Review after actual durations or dependencies change. More than one critical path can exist.
+G|A · 3;B · 4;C · 2;D · 5|0>1,0>2,1>3,2>3
+V|Activity|ES / EF|LS / LF|Float
+R|A|0 / 3|0 / 3|0
+R|B|3 / 7|3 / 7|0
+R|C|3 / 5|5 / 7|2
+R|D|7 / 12|7 / 12|0
+M|Forward maximum, backward minimum.
+X|A precedes parallel B and C. D waits for both. Path lengths are 3+4+5=12 and 3+2+5=10. A–B–D sets the completion time. C may slip two days before it delays D.
+T|Estimation using size, productivity and calibrated models|estimation
+I|Estimate how much work there is, then translate that size into effort with a rate your team can justify.
+B|Compare techniques|Expert judgment and analogy use experience or comparable projects. Decomposition estimates smaller pieces. LOC depends on language and conventions. Function points count user-visible functions by type and complexity.
+B|Calculate function points and effort|Multiply counts for external inputs (EI), outputs (EO), inquiries (EQ), internal logical files (ILF) and external interface files (EIF) by provided weights. Sum to get UFP. Apply a supplied adjustment only if asked. Divide size by compatible productivity to estimate effort.
+B|Explain calibrated and agile estimates|A supplied COCOMO II form is effort in person-months = A × KSLOC to the power E × product of effort multipliers. Use the given calibration. Agile points divided by recent velocity estimate iterations, with uncertainty and dependencies.
+F|\mathrm{UFP}=\sum_i n_iw_i,\quad PM=A\cdot\mathrm{KSLOC}^{E}\prod_j EM_j|UFP = sum of count × weight. PM = A × KSLOC^E × product of effort multipliers.
+M|Size has units. Effort and calendar duration are different quantities.
+X|For EI=5, EO=3, EQ=2, ILF=1, EIF=2 with weights 4,5,4,10,7, UFP=20+15+8+10+14=67. At 10 FP per person-month, effort=6.7 person-months. Given COCOMO A=2.94, KSLOC=20, E=1 and multiplier .9, effort=52.92 person-months.
+X|An agile backlog of 38 points at 12 points per sprint needs about four sprints at the observed pace. When asked for a three-point PERT extension, use (O+4M+P)/6 with variance ((P−O)/6)². For 2,5,14 this yields 6 days and variance 4 days².
+

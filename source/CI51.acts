@@ -1,0 +1,539 @@
+# CI51 · Big Data Systems — 3-Act layer (Question Radar → Explanation → Master Answer)
+# Line format: KIND|field|field...  Inline: **keyword** = examiner keyword highlight, `code` = inline code.
+# PYQ wording is taken from the local "Past questions" index for CI51 Units 3–5 (scans may carry OCR noise).
+
+PATTERN|22 Dec 2025 CIE II: 60 min · answer any 2 of 3 full questions · each full question = 5 + 5 + 5 and mixes Unit 3, Unit 4 and Unit 5.
+PLAN|0–3 min|Pick your two questions|Choose the two full questions whose Unit 4 and Unit 5 parts you can draw. Tick them on the paper.
+PLAN|3–28 min|Question 1 (15M)|About 8 minutes per 5M part: definition + diagram + 3 mark-tagged points. Draw first, write around it.
+PLAN|28–53 min|Question 2 (15M)|Same rhythm. For SQL or code parts, write the setup lines (SparkSession, read, temp view) before the queries.
+PLAN|53–60 min|Mark-hunting sweep|Underline keywords (lazy, lineage, shuffle, watermark, Estimator). Add a one-line example under any bare point.
+COLD|Draw the Spark DAG for textFile → filter → map → reduceByKey → collect, with the stage cut at the shuffle.
+COLD|Write cache() vs persist() in one line each, and name four storage levels.
+COLD|Explain broadcast vs accumulator with the country-lookup and bad-record-counter example.
+COLD|Name four pair-RDD transformations and two pair-RDD actions with a one-line output each.
+COLD|Write the five SQL setup lines: SparkSession, read.csv(header, inferSchema), createOrReplaceTempView, spark.sql, show.
+COLD|Draw classic Spark Streaming: sources → receiver → batches (RDDs) → Spark engine → sinks, with batch interval and checkpoint labelled.
+COLD|State Append / Update / Complete in one line each and name four sinks (file, Kafka, foreach/foreachBatch, console/memory).
+COLD|Draw a Spark ML Pipeline in fit() mode and transform() mode, labelling every Transformer (T) and Estimator (E).
+COLD|Name one extraction, one transformation and one selection feature tool with its output column.
+COLD|For a numeric target (exam score) say: regression, VectorAssembler, LinearRegression, RMSE, CrossValidator.
+BONUS|Spark vs Hadoop MapReduce table (in-memory, DAG, iterative ML, latency)|cluster
+BONUS|Spark SQL ↔ Hive: enableHiveSupport(), metastore, saveAsTable|sql
+BONUS|Watermark for out-of-order events: withWatermark("eventTime", "10 minutes")|structured
+BONUS|ALS collaborative filtering + coldStartStrategy="drop"|models
+
+TOPIC|cluster
+STARS|2
+WEIGHT|5M CIE · 7–10M SEE
+TYPES|Diagram Q|Compare Q
+ARCH|A|Draw the Spark architecture and explain each component|5–8M
+ARCH|B|Compare Apache Spark with Hadoop MapReduce and list the ecosystem components|6–10M
+ARCH|C|Trace what happens after spark-submit (driver → manager → executors → tasks)|5M
+PYQ|Jan 2026 · SEE (23AD53, allied) · Q9a||Illustrate the Main Components of the spark architecture and features of spark.
+PYQ|Feb/Mar 2025 · Backlog CI51 · Q5a||Compare Apache Spark and Apache Hadoop and also discuss different components in Spark Eco system.
+PYQ|Feb 2024 · SEE CI51 · Q6a||Differentiate between Apache spark and Apache Hadoop. Also describe different components in spark eco system.
+SIM|cluster
+TRAP|Do **not** say the cluster manager runs your tasks. The **driver** schedules tasks; the **cluster manager only allocates resources** (CPU/RAM containers); **executors** run tasks and hold cached partitions. Mixing these three up is the most common lost mark on this question.
+MA|Illustrate the main components of the Spark architecture.|5
+DEF|Apache Spark is a **unified, in-memory, distributed processing engine** that follows a **master–worker architecture**: a **driver program** plans the job, a **cluster manager** allocates resources and **executors** on worker nodes run tasks in parallel.
+SKETCH|spark-submit;Driver (SparkContext, DAG + Task scheduler);Cluster manager (Standalone / YARN / K8s);Executor 1 (tasks + cache);Executor 2 (tasks + cache)|0>1,1>2,2>3,2>4|Draw this first: driver on the left, manager in the middle, two executor boxes on the right; then write the four points around it.
+PT|1|Driver program|Runs `main()`, creates the **SparkSession/SparkContext**, converts the code into a **DAG**, splits it into **stages and tasks** (DAGScheduler + TaskScheduler) and collects results.
+PT|1|Cluster manager|**Allocates resources** (executors) to the application. Types: **Standalone, Hadoop YARN, Kubernetes** (Mesos in older releases).
+PT|1|Worker nodes and executors|Each executor is a JVM process on a worker that **runs tasks** (one task per partition) and **caches** RDD partitions in memory/disk; it reports status back to the driver.
+PT|1|Ecosystem on Spark Core|**Spark SQL** (structured data), **Spark Streaming / Structured Streaming** (live data), **MLlib** (machine learning), **GraphX** (graphs) — all share one engine.
+TT|Spark vs Hadoop MapReduce (use for compare questions)
+TH|Basis|Hadoop MapReduce|Apache Spark
+TR|Processing|Disk-based; writes to HDFS between jobs|In-memory; keeps intermediate data in RAM
+TR|Execution model|Fixed map → reduce stages|DAG of many stages, optimized lazily
+TR|Speed / iterative ML|Slow for iterative jobs|Up to ~100× faster in memory for iteration
+TR|Processing types|Batch only|Batch, interactive SQL, streaming, ML, graph
+TR|APIs|Java mainly, verbose|Scala, Java, Python, R, SQL — concise
+TR|Fault tolerance|Replication + task re-run|RDD lineage recomputation (+ replication of input)
+END|**Features of Spark [1M]:** speed via in-memory computation, lazy evaluation, fault tolerance through lineage, multi-language APIs and one unified engine for batch, streaming and ML.
+TWIST|For **2–3M**: write only the definition + the three role lines (driver, manager, executor).
+TWIST|For **"Spark vs Hadoop" (6–10M)**: lead with the comparison table (6 rows = 6M), then add the ecosystem list.
+TWIST|If asked **"what happens after spark-submit"**: number the flow — submit → driver creates SparkContext → requests executors → manager launches them → driver sends tasks → executors return results.
+ENDMA
+
+TOPIC|rdd
+STARS|3
+WEIGHT|5M CIE · 7–8M SEE
+TYPES|Diagram Q|Trace Q|Compare Q|Code Q
+ARCH|A|Draw the DAG for a transformation chain and trace execution when an action is called|5M
+ARCH|B|Explain lazy evaluation with an example|5M
+ARCH|C|Compare cache() with persist() / describe storage levels|5–8M
+ARCH|D|Importance of RDDs, RDD operations and creating RDDs from SparkContext|5–7M
+PYQ|22 Dec 2025 · CIE II · Q3a|5M|Show how Spark builds a DAG from RDD transformations and executes it when an action is called.
+PYQ|22 Dec 2025 · CIE II · Q1a|5M|Explain how caching improves an iterative Spark ML workload and compare cache() with persist().
+PYQ|Jan 2026 · SEE · Q6a||Illustrate with a suitable example, the concept of DAG (directed acyclic graph and Lazy evaluation in Apache spark)
+PYQ|Jan 2026 · SEE · Q6b||Describe different storage levels that are used by Apache Spark for Caching/Persistence of RDD's.
+PYQ|Feb/Mar 2025 · Backlog · Q5b||Resilient Distribution Datasets (RDD) are said to be Lazy evaluators, explain how RDD evaluation takes place with an example.
+PYQ|Feb/Mar 2025 · Backlog · Q6a||List the importance of Resilient Distribution Dataset (RDD) in Spark. Compare different RDD operations.
+PYQ|Feb 2024 · SEE · Q5b||Mention the importance of Resilient Distributed Dataset (RDD) in spark. List and explain the different RDD operations.
+PYQ|2024 · CIE II · Q3a||With suitable example describe the concept of lazy evaluation in apache spark.
+PYQ|July 2024 · SEE (CS62) · Q9a||Explain how RDDs can be created using Spark Context.
+SIM|dag
+TRAP|**Three classic mark-losers:** (1) calling `cache()` an action — it only *marks* the RDD; the **first action** materializes it. (2) Saying `persist()` cuts lineage — it does **not**; `checkpoint()` saves to reliable storage and **truncates lineage**. (3) Drawing a stage boundary after `map`/`filter` — stages split **only at wide (shuffle) dependencies** such as `reduceByKey`, `groupByKey`, `join`, `repartition`.
+MA|Show how Spark builds a DAG from RDD transformations and executes it when an action is called (lazy evaluation).|5
+DEF|Spark uses **lazy evaluation**: **transformations** (map, filter, reduceByKey) only record a **lineage** of dependencies; nothing executes until an **action** (count, collect, saveAsTextFile) is called. The recorded lineage forms a **DAG (Directed Acyclic Graph)** of RDDs.
+SKETCH|textFile (RDD1);filter (RDD2);map (RDD3);reduceByKey (RDD4);collect() → driver|0>1,1>2,2>3,3>4|Draw a dashed box around textFile–filter–map labelled "Stage 1 (narrow, pipelined)", a vertical SHUFFLE line, then "Stage 2" around reduceByKey.
+PT|1|Building the DAG|Each transformation creates a **new immutable RDD** and records its parent → the chain textFile → filter → map → reduceByKey is stored as a DAG. **No data is read yet.**
+PT|1|Action triggers a job|When `collect()` is called, the **DAGScheduler** turns the DAG into a **job**.
+PT|1|Stages at shuffle boundaries|**Narrow dependencies** (map, filter: one parent partition per child) are **pipelined in one stage**; a **wide dependency** (reduceByKey) needs a **shuffle**, so the DAG is cut into **Stage 1 and Stage 2**.
+PT|1|Tasks per partition|The **TaskScheduler** launches **one task per partition** for each stage on the executors; Stage 2 starts after Stage 1's shuffle output is written.
+CODE|lazy_dag.py · PySpark|python
+lines  = sc.textFile("logs.txt", 2)              # transformation – nothing runs
+errors = lines.filter(lambda l: "ERROR" in l)    # transformation (narrow)
+pairs  = errors.map(lambda l: (l.split()[1], 1)) # transformation (narrow)
+counts = pairs.reduceByKey(lambda a, b: a + b)   # transformation (wide → shuffle)
+print(counts.collect())                          # ACTION → job → 2 stages
+ENDCODE
+OUT|[('disk', 3), ('net', 1)]  ← only now is logs.txt actually read
+END|**Benefit [1M]:** lazy evaluation lets Spark **optimize the whole chain** (pipelining, skipping unused data) and gives **fault tolerance** — a lost partition is recomputed from its lineage.
+TWIST|For **"importance of RDD / RDD operations"**: replace points 3–4 with *immutable, partitioned, in-memory, fault-tolerant via lineage* + a 2-column table Transformations (map, filter, flatMap, union, reduceByKey) vs Actions (count, collect, take, reduce, saveAsTextFile).
+TWIST|For **"create RDDs using SparkContext"**: `sc.parallelize([1,2,3,4], 2)`, `sc.textFile("hdfs://…/data.txt")`, and from an existing RDD by a transformation.
+TWIST|For a **trace numerical**: write the partitions after each step, e.g. [1,2],[3,4] → map(x*2) → [2,4],[6,8] → filter(>4) → [],[6,8] → count() = 2.
+ENDMA
+MA|Explain how caching improves an iterative Spark workload; compare cache() with persist() and the storage levels.|5
+DEF|By default Spark **recomputes an RDD from its lineage every time an action uses it**. **Persistence (caching)** stores the computed partitions on the executors so **iterative algorithms** (ML gradient steps, repeated queries) reuse them instead of re-reading and re-transforming the input.
+SKETCH|Input file;Feature RDD (persist);Iteration 1;Iteration 2 … 10 (reuse cache)|0>1,1>2,1>3|Draw a cylinder labelled MEMORY beside the feature RDD; arrows from the cache to every iteration.
+PT|1|Why it helps|Without caching, 10 iterations = **10 full recomputations**; with caching the **first action materializes** the partitions and the next 9 read them from memory.
+PT|1|cache()|`rdd.cache()` is shorthand for **persist(MEMORY_ONLY)** for RDDs (DataFrame `cache()` defaults to MEMORY_AND_DISK). It is lazy — stored on the first action.
+PT|1|persist(level)|`rdd.persist(StorageLevel.X)` lets you **choose the storage level**; `unpersist()` frees it. Lost cached partitions are **recomputed from lineage**.
+TT|Storage levels table [2M]
+TH|Storage level|Where data is kept|Trade-off
+TR|MEMORY_ONLY|RAM, deserialized|Fastest; partitions that don't fit are recomputed
+TR|MEMORY_AND_DISK|RAM, spills overflow to disk|Safe default for large data; disk reads slower
+TR|MEMORY_ONLY_SER / MEMORY_AND_DISK_SER|RAM as serialized bytes (Java/Scala)|Saves space, costs CPU to deserialize
+TR|DISK_ONLY|Disk only|Low memory use, slowest
+TR|*_2 (e.g. MEMORY_ONLY_2)|Replicated on two nodes|Faster recovery, double storage
+TR|OFF_HEAP|Off-heap memory|Reduces GC pressure
+CODE|cache_vs_persist.py · PySpark|python
+from pyspark import StorageLevel
+feats = raw.map(parse).filter(valid)
+feats.persist(StorageLevel.MEMORY_AND_DISK)   # or feats.cache()
+for i in range(10):
+    w = train_step(feats, w)                  # reuses cached partitions
+feats.unpersist()
+ENDCODE
+END|**Conclusion:** cache() = fixed MEMORY_ONLY shortcut; persist() = choose any level; both keep lineage, unlike `checkpoint()`, which writes to reliable storage and truncates lineage.
+TWIST|If the paper asks **only storage levels (8M)**: write the table (6 rows ≈ 6M) + one line on cache() vs persist() + when to pick MEMORY_AND_DISK.
+TWIST|If it asks **persist vs checkpoint**: persist = fast, keeps lineage, lost on executor failure (recomputed); checkpoint = HDFS, lineage cut, needs `sc.setCheckpointDir()`.
+ENDMA
+
+TOPIC|pair
+STARS|3
+WEIGHT|5M CIE · 7–10M SEE
+TYPES|Compare Q|Code Q|Example Q
+ARCH|A|Explain shared variables (broadcast + accumulator) with an example|5–8M
+ARCH|B|What are pair RDDs? Describe four transformations and actions with an example|7–10M
+ARCH|C|Differentiate broadcast vs accumulator and how each improves performance|8M
+PYQ|22 Dec 2025 · CIE II · Q2a|5M|Explain Spark shared variables and illustrate their use with an example.
+PYQ|Jan 2026 · SEE · Q5a||With a suitable example describe shared variables in Apache spark.
+PYQ|Jan 2026 · SEE · Q5b||What are pair RDD's in Apache spark. With suitable example describe any four transformation and action operations that can be performed on pair RDD's.
+PYQ|Feb 2024 · SEE · Q6b||Describe the significance of broadcast variables and Accumulators in apache spark.
+PYQ|2024 · CIE II · Q1|8M|Differentiate between Broadcast Variables and Accumulators in apache spark? With an example use case for each explain how they improve the performance of distributed processing in Spark.
+PYQ|2024 · CIE II · Q2||What are pair RDD's in apache spark? With an example code snippet describe any two transformation and action operations that can be performed on pair RDD's.
+PYQ|Jul/Aug 2025 · Backlog · Q5a|10M|Describe pair RDD's in Apache spark. List and explain any four … (scan fragment)
+SIM|shared
+TRAP|**Broadcast = read-only, driver → executors. Accumulator = add-only, executors → driver.** Tasks **cannot read** an accumulator's value; only the driver can. And accumulator updates inside a **transformation** may be counted twice if a task re-runs — Spark guarantees exactly-once updates only inside **actions** (e.g. `foreach`).
+MA|Explain Spark shared variables with an example.|5
+DEF|Normally every task gets its **own copy** of driver variables and changes are not sent back. Spark provides two **shared variables**: **broadcast variables** (efficient **read-only** data sent once to each executor) and **accumulators** (**add-only** counters that tasks update and the **driver reads**).
+SKETCH|Driver (lookup map, counter);Executor 1;Executor 2;Executor 3|0>1,0>2,0>3|Draw solid arrows driver → executors labelled BROADCAST, and dashed arrows back labelled ACCUMULATOR +1.
+PT|1|Broadcast variable|`sc.broadcast(v)` ships a read-only value **once per executor** (not once per task) using an efficient peer-to-peer protocol; tasks read `b.value`. Use for **lookup tables / small dimension tables**.
+PT|1|Performance gain|Avoids re-sending a large lookup with every task and enables **map-side (broadcast) joins** with no shuffle.
+PT|1|Accumulator|`sc.accumulator(0)` (or `sc.longAccumulator` in Scala) — tasks only **add** (`acc.add(1)`), the **driver reads** `acc.value`. Used for **counters / sums / debugging** (bad records, blank lines).
+CODE|shared_vars.py · PySpark · example [1M]|python
+codes = sc.broadcast({"IN": "India", "US": "USA"})   # read-only lookup
+bad   = sc.accumulator(0)                             # add-only counter
+def to_country(rec):
+    if rec not in codes.value:
+        bad.add(1)                                    # task adds
+        return "Unknown"
+    return codes.value[rec]
+data = sc.parallelize(["IN", "US", "XX", "IN"], 2)
+data.map(to_country).foreach(lambda x: None)          # action runs tasks
+print(bad.value)                                      # driver reads → 1
+ENDCODE
+OUT|1  (one malformed code "XX")
+TH|Basis|Broadcast variable|Accumulator
+TR|Direction|Driver → executors|Executors → driver
+TR|Access in tasks|Read-only (.value)|Write/add-only (.add)
+TR|Who reads result|Every task|Only the driver
+TR|Typical use|Lookup tables, ML model weights, small join side|Counters, sums, error/debug metrics
+END|**Conclusion [1M]:** broadcast **reduces network traffic** for shared reads; accumulators give **cheap distributed counters** — together they avoid shipping data back and forth with every task.
+TWIST|For the **8M "differentiate + use case"** version: give the 4-row table (4M) + one use case each with code (2M + 2M).
+TWIST|For **2M**: "Broadcast = read-only cached copy per executor; Accumulator = add-only variable aggregated at the driver" + one example each.
+ENDMA
+MA|What are pair RDDs? Describe four transformations and actions with an example.|5
+DEF|A **pair RDD** is an RDD of **(key, value) tuples**. It enables **key-based operations** — aggregating, grouping, joining and sorting by key — and is the basis of distributed word counts and joins.
+SKETCH|("a",2) ("b",7) ("a",3);reduceByKey(+);("a",5) ("b",7)|0>1,1>2|Show two partitions, an arrow labelled SHUFFLE by key, and the combined output.
+PT|1|reduceByKey(func)|Combines values per key with an associative function **with local (map-side) combining** before the shuffle → `[("a",5),("b",7)]`.
+PT|1|groupByKey()|Groups all values of a key → `("a",[2,3])`; **shuffles every value**, so prefer reduceByKey for sums.
+PT|1|mapValues / join / sortByKey|`mapValues(f)` changes values, keeps keys + partitioner; `join(other)` matches keys → `("a",(2,"Arts"))`; `sortByKey()` orders by key.
+PT|1|Actions: countByKey, collectAsMap, lookup|`countByKey()` → `{a:2, b:1}`; `lookup("a")` → `[2,3]`; `collectAsMap()` returns a driver-side dict (small data only).
+CODE|pair_rdd.py · PySpark|python
+sales = sc.parallelize([("a", 2), ("b", 7), ("a", 3)], 2)
+print(sales.reduceByKey(lambda x, y: x + y).collect())  # [('a', 5), ('b', 7)]
+print(sales.mapValues(lambda v: v * 10).collect())      # [('a', 20), ('b', 70), ('a', 30)]
+print(sales.countByKey())                               # {'a': 2, 'b': 1}
+print(sales.lookup("a"))                                # [2, 3]
+ENDCODE
+END|**Conclusion [1M]:** pair RDDs + a **partitioner** (hash/range) keep equal keys together; reduceByKey and co-partitioned joins **minimize shuffle**.
+TWIST|If asked **"any two transformations and actions" (5M)**: reduceByKey + mapValues and countByKey + lookup, each with one input/output line.
+TWIST|For **word count**: `textFile → flatMap(split) → map(w → (w,1)) → reduceByKey(+) → collect`.
+ENDMA
+
+TOPIC|sql
+STARS|3
+WEIGHT|5M CIE · 8–10M SEE
+TYPES|Code Q|Diagram Q|Concept Q
+ARCH|A|Write Spark SQL queries on a given schema (employee / sales / student)|5–8M
+ARCH|B|Explain Spark SQL architecture, SparkSession, DataFrames, Datasets and tables|7–10M
+ARCH|C|Parquet features + CSV → Parquet code; why enable Hive support|5–7M
+PYQ|22 Dec 2025 · CIE II · Q2b|5M|Write Spark SQL queries for employee counts, highest salary by department, age filtering, average age by department, and IT department employees. (as indexed)
+PYQ|Jan 2026 · SEE · Q7a||Explain Spark SQL in detail. Discuss the concepts of DataFrames, Datasets, and Tables, and how SQL operations are performed on them.
+PYQ|Jan 2026 · SEE · Q7b||Describe the architecture of Spark SQL. Explain the role of SparkSession and the process of creating and managing DataFrames and Parquet files.
+PYQ|Jul/Aug 2025 · Backlog · Q8a|8M|Write Spark SQL queries: load sales_data.csv into a DataFrame and register a temporary SQL table; total sales per product; top-selling products; average price per product.
+PYQ|Feb/Mar 2025 · Backlog · Q7a||Describe the characteristics and advantages of parquet files.
+PYQ|Feb/Mar 2025 · Backlog · Q8b||Write a spark SQL queries to perform: create a data frame from a CSV file; select specific columns; select specific rows; sort rows on a specific attribute; perform join operations.
+PYQ|Feb 2024 · SEE · Q7b||Write a Spark code to read a csv file and store the data into parquet file. State the features of parquet file.
+PYQ|Feb 2024 · SEE · Q7c||What is the importance of enabling Hive support from within Spark SQL to read and write tabular data?
+PYQ|Feb 2024 · SEE · Q8a||Write a Spark SQL query to create a student database: students with CGPA greater than 8; students who opted for "Virtual Reality" elective.
+PYQ|2024 · CIE II · Q2|8M|Employee(EmployeeID, Name, DepartmentID, Salary, Age, Gender), Department(DepartmentID, DepartmentName): male/female count in CSE, highest-paid in ISE, salary filter, departments without employees, total ECE salary.
+PYQ|July 2024 · SEE (CS62) · Q10b||Explain DataFrame abstraction in Spark, and how does it relate to RDDs?
+SIM|catalyst
+TRAP|**Setup lines carry marks.** Examiners award the first 1M for `SparkSession` → `spark.read…csv(header=True, inferSchema=True)` → `createOrReplaceTempView("emp")`. Students who jump straight to `SELECT` lose it. Also: a **temporary view is not stored data** — it disappears with the session; use `saveAsTable` (Hive) for a persistent table. "Highest salary *per department*" needs **GROUP BY** or a **window (RANK)**, not just `ORDER BY … LIMIT 1`.
+MA|Write Spark SQL queries on employee(id, name, dept, salary, age): counts, highest salary by department, age filter, average age by department, IT employees.|5
+DEF|**Spark SQL** lets us query a **DataFrame** (a distributed table with a **schema**) using standard SQL after registering it as a **temporary view**; queries are optimized by the **Catalyst optimizer** and return DataFrames.
+SKETCH|employee.csv;DataFrame (schema);Temp view "employee";spark.sql(…);Result DataFrame → show()|0>1,1>2,2>3,3>4|For code questions, a tiny flow box is enough — spend the time on the queries.
+PT|1|Setup|Create **SparkSession**, read the CSV with `header=True, inferSchema=True`, register **createOrReplaceTempView("employee")**.
+PT|1|Counts + filter|`COUNT(*)` with `GROUP BY dept`; age filter with `WHERE age < 30`.
+PT|2|Aggregates per department|`MAX(salary)` / `AVG(age)` with **GROUP BY dept**; for the employee name with the top salary use **RANK() OVER (PARTITION BY dept ORDER BY salary DESC)**.
+PT|1|Filter by value|`WHERE dept = 'IT'` and display with `.show()`.
+CODE|employee_sql.py · PySpark|python
+from pyspark.sql import SparkSession
+spark = SparkSession.builder.appName("EmpSQL").getOrCreate()
+emp = spark.read.csv("employee.csv", header=True, inferSchema=True)
+emp.createOrReplaceTempView("employee")
+
+# 1. Employee count per department
+spark.sql("SELECT dept, COUNT(*) AS emp_count FROM employee GROUP BY dept").show()
+# 2. Highest salary in each department (with the name, ties kept)
+spark.sql("""SELECT dept, name, salary FROM (
+               SELECT *, RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS r
+               FROM employee) WHERE r = 1""").show()
+# 3. Employees younger than 30
+spark.sql("SELECT * FROM employee WHERE age < 30").show()
+# 4. Average age per department
+spark.sql("SELECT dept, ROUND(AVG(age), 1) AS avg_age FROM employee GROUP BY dept").show()
+# 5. Employees in IT department
+spark.sql("SELECT id, name, salary FROM employee WHERE dept = 'IT'").show()
+ENDCODE
+OUT|+----+---------+   e.g. query 1 → | IT | 4 | , | HR | 2 | …
+END|**Close with one line:** "All queries run on the temporary view `employee`; Catalyst optimizes each plan and `show()` triggers execution."
+TWIST|**Two-table schema (Employee + Department):** add `JOIN department d ON e.DepartmentID = d.DepartmentID`; "departments without employees" = `LEFT JOIN … WHERE e.EmployeeID IS NULL`.
+TWIST|**Sales CSV version:** total per product = `SUM(quantity*price) GROUP BY product_id`; top sellers = `ORDER BY total DESC LIMIT 5`; average price = `AVG(price) GROUP BY product_id`.
+TWIST|**DataFrame-API version** (if they say "without SQL"): `emp.groupBy("dept").agg(F.max("salary"))`, `emp.filter(emp.age < 30)`, `emp.orderBy("salary", ascending=False)`.
+ENDMA
+MA|Describe the architecture of Spark SQL; explain SparkSession, DataFrames/Datasets/tables and Parquet files.|5
+DEF|**Spark SQL** is Spark's module for **structured data**. It provides the **DataFrame/Dataset API** and **SQL**, both compiled by the **Catalyst optimizer** into optimized physical plans executed by the **Tungsten** engine on RDDs.
+SKETCH|SQL query / DataFrame API;Catalyst: logical plan → optimize;Physical plan (cost model);Tungsten code-gen → RDDs;Data sources: Parquet, JSON, CSV, Hive, JDBC|0>1,1>2,2>3,4>0|Stack it vertically: APIs on top, Catalyst in the middle, data sources at the bottom.
+PT|1|SparkSession|The **single entry point** (since Spark 2.0) — creates DataFrames, runs `spark.sql()`, reads/writes sources, and with `enableHiveSupport()` connects to the **Hive metastore**.
+PT|1|DataFrame, Dataset, Table|**DataFrame** = distributed table of **Rows with named columns + schema** (Dataset[Row]); **Dataset** = **type-safe** (Scala/Java, encoders); **Table/view** = a **name** registered in the catalog for SQL.
+PT|1|Catalyst optimizer|Unresolved plan → **analysis** (resolve columns via catalog) → **logical optimization** (predicate pushdown, column pruning, constant folding) → **physical planning** (choose join strategy by cost) → **code generation**.
+PT|1|Parquet files|**Columnar**, compressed, **schema stored with data**; supports **column pruning + predicate pushdown** → reads only needed columns. `df.write.parquet(path)`, `spark.read.parquet(path)`.
+CODE|csv_to_parquet.py · PySpark|python
+spark = SparkSession.builder.appName("ToParquet").enableHiveSupport().getOrCreate()
+df = spark.read.csv("sales.csv", header=True, inferSchema=True)
+df.write.mode("overwrite").parquet("sales.parquet")       # columnar + compressed
+spark.read.parquet("sales.parquet").createOrReplaceTempView("sales")
+spark.sql("SELECT region, SUM(amount) FROM sales GROUP BY region").show()
+ENDCODE
+END|**Relation to RDDs [1M]:** a DataFrame is built on RDDs (`df.rdd`), but adds a **schema** so Catalyst can optimize — RDDs give low-level control, DataFrames give optimized, declarative queries.
+TWIST|**"Why enable Hive support?"** → access the **Hive metastore**, read/write **persistent Hive tables** (`saveAsTable`), use HiveQL + Hive UDFs/SerDes, share tables with other tools.
+TWIST|**"Features of Parquet" only (5M):** columnar storage, compression/encoding per column, schema evolution, predicate pushdown, column pruning, splittable for parallel reads.
+ENDMA
+
+TOPIC|dstream
+STARS|3
+WEIGHT|5M CIE · 8–10M SEE
+TYPES|Diagram Q|Concept Q|Compare Q
+ARCH|A|Draw and explain the Spark Streaming architecture and workflow|5–10M
+ARCH|B|What is checkpointing? Importance for failure recovery|5–7M
+ARCH|C|Streaming vs batch processing / features of Spark Streaming|5M
+PYQ|22 Dec 2025 · CIE II · Q1b|5M|Draw and explain Spark Streaming architecture and its workflow.
+PYQ|Jan 2026 · SEE · Q8a||Discuss the architecture of Spark Streaming with a neat diagram. Explain how it achieves real-time data processing and fault tolerance.
+PYQ|Jan 2026 · SEE · Q7c||What is checkpointing in Spark Streaming? Explain its importance for failure recovery and data consistency in streaming applications.
+PYQ|Feb/Mar 2025 · Backlog · Q7b||Describe the architecture of spark streaming. Differentiate between streaming and batch processing.
+PYQ|Feb 2024 · SEE · Q7a||List the features of Spark streaming.
+PYQ|2024 · CIE II · Q1||Describe the different steps in apache spark streaming Job flow/with diagram.
+SIM|dstream
+TRAP|Spark Streaming (DStreams) is **micro-batch**, not record-at-a-time: write "**a DStream is a continuous sequence of RDDs, one per batch interval**". Don't confuse **batch interval** (how often a job runs) with **window length** (how much history) and **slide interval** (how often the window moves) — both must be **multiples of the batch interval**. Stateful ops (`updateStateByKey`, windowed reduce) **require** `ssc.checkpoint(dir)`.
+MA|Draw and explain the Spark Streaming architecture and its workflow.|5
+DEF|**Spark Streaming** processes live data streams using a **micro-batch** model: incoming data is divided into **small batches every batch interval**; each batch is an **RDD**, and the continuous sequence of RDDs is a **DStream (Discretized Stream)** processed by the Spark engine.
+SKETCH|Sources (Kafka, Flume, sockets, HDFS);Receivers on executors;Batches of input data (RDDs);Spark engine (DStream ops);Sinks (HDFS, DB, dashboards)|0>1,1>2,2>3,3>4|Write "batch interval = 5 s" under the batches box and draw a cylinder "checkpoint (HDFS)" beside the engine.
+PT|1|Input sources and receivers|**Receivers** running on executors ingest data from Kafka, Flume, Kinesis, TCP sockets or files and store it as **blocks** (replicated for fault tolerance).
+PT|1|StreamingContext and batch interval|`StreamingContext(sc, 5)` sets the **batch interval**; every interval the **JobScheduler** turns the received blocks into an **RDD batch**.
+PT|1|DStream transformations|Normal RDD ops (`map`, `flatMap`, `reduceByKey`) plus **window ops** (`reduceByKeyAndWindow`) and **stateful ops** (`updateStateByKey`) run on each batch.
+PT|1|Output operations|`pprint()`, `saveAsTextFiles()`, `foreachRDD()` push results to **HDFS, databases, dashboards**. `ssc.start()` + `awaitTermination()` start the stream.
+CODE|stream_wordcount.py · PySpark DStreams|python
+from pyspark.streaming import StreamingContext
+ssc = StreamingContext(sc, 5)                       # 5-second batch interval
+ssc.checkpoint("hdfs:///chk/wordcount")             # recovery + stateful ops
+lines = ssc.socketTextStream("localhost", 9999)     # input DStream
+counts = (lines.flatMap(lambda l: l.split())
+               .map(lambda w: (w, 1))
+               .reduceByKey(lambda a, b: a + b))
+counts.pprint()                                     # output operation
+ssc.start(); ssc.awaitTermination()
+ENDCODE
+END|**Fault tolerance [1M]:** lost batch RDDs are **recomputed from lineage** on replicated input; **checkpointing** saves metadata (configuration, DStream ops, pending batches) and state to HDFS so the **driver can restart**; a **write-ahead log** prevents receiver data loss.
+TWIST|**Checkpointing (5–7M):** two types — **metadata checkpointing** (driver recovery) and **data checkpointing** (state RDDs, cuts lineage); enabled by `ssc.checkpoint(dir)`; restart with `StreamingContext.getOrCreate(dir, create_fn)`.
+TWIST|**Streaming vs batch:** unbounded vs bounded data, latency seconds vs minutes/hours, continuous vs scheduled jobs, state across batches vs none, e.g. fraud alerts vs nightly reports.
+TWIST|**Window numerical:** batches 2, 4, 1 errors, window 10 s sliding 5 s on 5 s batches → windows 2+4 = 6, then 4+1 = 5.
+ENDMA
+
+TOPIC|structured
+STARS|3
+WEIGHT|5M CIE · 8–10M SEE
+TYPES|Compare Q|Concept Q|Scenario Q
+ARCH|A|Describe the output modes and output sinks|5M
+ARCH|B|Explain Structured Streaming architecture, modes, sinks and recovery|8–10M
+ARCH|C|How does Spark handle late / out-of-order events? (watermark)|6M
+PYQ|22 Dec 2025 · CIE II · Q3b|5M|Describe Spark Structured Streaming output modes and output sinks.
+PYQ|Jan 2026 · SEE · Q8b||Explain Structured Streaming in Spark. Discuss its architecture, output modes, output sinks, and recovery mechanisms.
+PYQ|Feb/Mar 2025 · Backlog · Q7c||List and explain structured streaming output modes.
+PYQ|2024 · CIE II · Q3||Describe the different output modes and output sinks in apache spark streaming.
+PYQ|Jul/Aug 2025 · Backlog · Q8|6M|Describe the mechanism provided by Spark to process out of order events.
+SIM|structured
+TRAP|**Append mode + a running aggregation (no watermark) is rejected** with an AnalysisException — the counts can still change, so no row is ever "final". Use **Update/Complete**, or add a **window + watermark**. Also: **Complete mode is only for aggregation queries**, the **file sink supports only Append**, and **console/memory sinks are for debugging only**.
+MA|Describe Spark Structured Streaming output modes and output sinks.|5
+DEF|**Structured Streaming** treats a live stream as an **unbounded input table** to which new rows are continuously **appended**; a query on it produces a **result table** that is updated at every **trigger**, and the **output mode** decides which rows of the result table are written to the **sink**.
+SKETCH|Input stream (new rows);Unbounded input table;Query (DataFrame ops);Result table;Output mode → Sink|0>1,1>2,2>3,3>4|Draw the input table growing downward with "T1, T2, T3" trigger labels.
+PT|1|Append mode (default)|Writes **only new rows** added to the result table since the last trigger; rows are **never changed later**. For map/filter queries, or aggregations with **watermark**.
+PT|1|Update mode|Writes **only rows that changed** in this trigger (e.g. updated counts).
+PT|1|Complete mode|Writes the **entire result table** every trigger; **only for aggregations** (table must fit in state).
+TT|Output sinks [1M]
+TH|Sink|Supported modes|Use
+TR|File sink (parquet/json/csv)|Append|Durable output, exactly-once with checkpoint
+TR|Kafka sink|Append, Update, Complete|Send results to a Kafka topic
+TR|Foreach / foreachBatch sink|All|Custom writes (DB, APIs) per row / per micro-batch
+TR|Console sink|All|Debugging — prints each trigger
+TR|Memory sink|Append, Complete|Debugging — in-memory table queried by name
+CODE|structured_modes.py · PySpark|python
+lines = (spark.readStream.format("socket")
+         .option("host", "localhost").option("port", 9999).load())
+words = lines.selectExpr("explode(split(value, ' ')) AS word")
+counts = words.groupBy("word").count()
+q = (counts.writeStream.outputMode("update")            # append | update | complete
+     .format("console")
+     .option("checkpointLocation", "./chk_wordcount")   # recovery
+     .start())
+q.awaitTermination()
+ENDCODE
+END|**Recovery [1M]:** with a **checkpointLocation** (offsets + commit log + state) and **replayable sources** + **idempotent sinks**, Structured Streaming gives **end-to-end exactly-once** processing after a restart.
+TWIST|**Out-of-order events (6M):** event-time **windows** + **watermark**: `df.withWatermark("eventTime", "10 minutes").groupBy(window("eventTime", "5 minutes"), "word").count()` — late data within 10 min is still counted; older state is dropped; Append becomes allowed.
+TWIST|**Full architecture (10M):** add the unbounded-table diagram, trigger types (default micro-batch, `processingTime`, `availableNow`/once, continuous), sources (Kafka, files, socket, rate) and the recovery paragraph.
+ENDMA
+
+TOPIC|pipeline
+STARS|3
+WEIGHT|5M CIE · 7–10M SEE
+TYPES|Diagram Q|Code Q (Scala)|Compare Q
+ARCH|A|Use a diagram to explain how the Pipeline API works|5M
+ARCH|B|Differentiate Transformer vs Estimator|3–5M
+ARCH|C|Write the Scala syntax for creating and running a pipeline|5–7M
+ARCH|D|MLlib architecture / why MLlib suits large-scale ML / need for pipelines|5–7M
+PYQ|22 Dec 2025 · CIE II · Q2c|5M|Use a diagram to explain how the Spark ML Pipeline API works.
+PYQ|Jan 2026 · SEE · Q9a||Explain the working of Pipeline API with a diagram. Differentiate between Transformer and Estimator.
+PYQ|Jan 2026 · SEE · Q9b||Write the Scala syntax for creating and running a Spark ML pipeline.
+PYQ|Jan 2026 · SEE · Q9c||Explain the architecture of Spark MLlib. Why is MLlib suitable for large- scale machine learning?
+PYQ|Jan 2026 · SEE · Q10c||What is the need for Spark ML Pipeline API? Explain with an example how it simplifies ML workflows.
+SIM|pipeline
+TRAP|A **Pipeline is an Estimator**; calling `pipeline.fit()` returns a **PipelineModel**, which is a **Transformer**. Students write "Pipeline.transform(test)" — wrong: you call `model.transform(test)`. Also, **LogisticRegression is an Estimator** but **LogisticRegressionModel is a Transformer**. Test data needs **no label column** to predict.
+MA|Use a diagram to explain how the Spark ML Pipeline API works; differentiate Transformer and Estimator.|5
+DEF|A **Spark ML Pipeline** chains a sequence of **PipelineStages** — **Transformers** and **Estimators** — that operate on **DataFrames**. `pipeline.fit(training)` runs the stages in order and returns a **PipelineModel** that applies the same steps to new data with `transform()`.
+SKETCH|Training DF (text, label);Tokenizer (T);HashingTF (T);LogisticRegression (E) fit;PipelineModel → test.transform → prediction|0>1,1>2,2>3,3>4|Draw two rows: top = Pipeline.fit() on training data; bottom = PipelineModel.transform() on test data. Mark T and E on each box.
+PT|1|Transformer|Implements `transform(df)` → returns a **new DataFrame** with an added column (e.g. Tokenizer adds `words`, a fitted model adds `prediction`).
+PT|1|Estimator|Implements `fit(df)` → **learns from data** and returns a **Model (Transformer)** (e.g. LogisticRegression → LogisticRegressionModel, StringIndexer → StringIndexerModel).
+PT|1|fit() phase|Stages run in order on training data: Transformers transform, Estimators are **fitted** and their models transform the data for the next stage → **PipelineModel**.
+PT|1|transform() phase|The PipelineModel applies the **identical fitted steps** to test data → `prediction`, `probability` columns — no train/serve mismatch.
+TH|Basis|Transformer|Estimator
+TR|Method|transform(DataFrame)|fit(DataFrame)
+TR|Output|New DataFrame|A Model (which is a Transformer)
+TR|Learns from data?|No|Yes
+TR|Examples|Tokenizer, HashingTF, VectorAssembler, fitted models|LogisticRegression, StringIndexer, Pipeline
+END|**Need [1M]:** pipelines **bundle preprocessing + model** into one object, prevent leakage, enable **CrossValidator** tuning of the whole workflow and **save/load** with `model.write.save(path)`.
+TWIST|**Scala syntax question (Jan 2026 Q9b):** write the code from the Act 2 breakdown — imports, `toDF`, `new Tokenizer().setInputCol…`, `new Pipeline().setStages(Array(tokenizer, hashingTF, lr))`, `.fit(training)`, `model.transform(test).show()`.
+TWIST|**MLlib architecture / why large-scale:** DataFrame-based `spark.ml` on Spark Core → algorithms run **distributed over partitions**, **in-memory iteration**, featurization + pipelines + tuning + persistence in one library; RDD-based `spark.mllib` is in maintenance mode.
+ENDMA
+
+TOPIC|features
+STARS|3
+WEIGHT|5M CIE · 5–8M SEE
+TYPES|Concept Q|Example Q|Compare Q
+ARCH|A|Why feature engineering matters in Spark MLlib, with examples|5M
+ARCH|B|Compare extraction, transformation and selection|5–6M
+PYQ|22 Dec 2025 · CIE II · Q1c|5M|Explain why feature engineering matters in Spark MLlib and give examples.
+PYQ|Jan 2026 · SEE · Q10b||What is Feature Engineering? Explain its importance in Spark MLlib.
+SIM|features
+TRAP|**PCA creates new dimensions; a selector keeps existing ones** — don't call PCA "feature selection". `StringIndexer` and `IDF` are **Estimators** (they learn a vocabulary/weights) — fit them **only on training data** or you leak test information. MLlib models need **one numeric vector column** (`features`) — always end with **VectorAssembler**.
+MA|Explain why feature engineering matters in Spark MLlib and give examples.|5
+DEF|**Feature engineering** is the process of **converting raw data into numeric feature vectors** that an ML algorithm can learn from — by **extracting**, **transforming** and **selecting** features. In Spark MLlib it is done with **distributed feature Transformers/Estimators** inside a Pipeline.
+SKETCH|Raw columns (text, category, numbers);Extract: TF-IDF / CountVectorizer;Transform: StringIndexer → OneHot, Scaler;VectorAssembler → features;Select: ChiSq / Univariate selector → model|0>1,0>2,1>3,2>3,3>4|Three branches from raw data meeting at VectorAssembler — the "features" column.
+PT|1|Why it matters|Algorithms accept **only numeric vectors**; good features **improve accuracy** more than changing the algorithm, **reduce dimensionality/noise** and speed up training on big data.
+PT|1|Extraction|Create features from raw data: **TF-IDF** (HashingTF + IDF) or **CountVectorizer** for text, **Word2Vec** embeddings.
+PT|1|Transformation|**StringIndexer + OneHotEncoder** for categories, **StandardScaler / MinMaxScaler** for numbers, **Bucketizer**, **PCA**, and **VectorAssembler** to combine columns.
+PT|1|Selection|Keep only informative features: **ChiSqSelector / UnivariateFeatureSelector**, **VectorSlicer**, **RFormula** — fewer features, less overfitting.
+CODE|features.py · PySpark|python
+from pyspark.ml.feature import (Tokenizer, HashingTF, IDF, StringIndexer,
+                                OneHotEncoder, VectorAssembler)
+tok  = Tokenizer(inputCol="review", outputCol="words")
+tf   = HashingTF(inputCol="words", outputCol="tf", numFeatures=1000)
+idf  = IDF(inputCol="tf", outputCol="tfidf")                    # Estimator
+idx  = StringIndexer(inputCol="payment", outputCol="pay_idx")   # Estimator
+ohe  = OneHotEncoder(inputCols=["pay_idx"], outputCols=["pay_vec"])
+vec  = VectorAssembler(inputCols=["tfidf", "pay_vec", "amount"], outputCol="features")
+ENDCODE
+END|**Example [1M]:** for complaint classification, review text → TF-IDF, payment mode → one-hot, amount → scaled, assembled into `features` → LogisticRegression — accuracy rises because every signal becomes numeric and comparable.
+TWIST|**Compare-table version:** Basis | Extraction | Transformation | Selection → purpose (create / reshape / keep subset), input, output, example tool.
+TWIST|**Numerical:** vocabulary [spark, exam] → "spark spark exam" = [2, 1], "exam" = [0, 1] (CountVectorizer).
+ENDMA
+
+TOPIC|models
+STARS|2
+WEIGHT|5M CIE · 5–10M SEE
+TYPES|Scenario Q|Justify Q|Numerical Q
+ARCH|A|Choose and justify an ML algorithm for a given prediction scenario|5M
+ARCH|B|Explain model selection / hyper-parameter tuning (CrossValidator)|5–7M
+ARCH|C|Classification vs regression vs clustering vs collaborative filtering (ALS)|5–8M
+PYQ|22 Dec 2025 · CIE II · Q3c|5M|Choose and justify an ML algorithm to predict final exam scores from the given student attributes.
+SIM|cv
+TRAP|**Read the target type first.** Final exam *score* (a number) → **regression**, not classification; pass/fail → classification; groups with no label → clustering (K-means); user–item ratings → **ALS**. Never tune on the test set — **CrossValidator uses folds of the training data**, then you report the **untouched test** metric once.
+MA|Choose and justify an ML algorithm to predict final exam scores from student attributes.|5
+DEF|Predicting a **final exam score (a continuous numeric value)** is a **supervised regression** problem. A suitable Spark MLlib choice is **LinearRegression** (baseline, interpretable), with **RandomForestRegressor / GBTRegressor** if relationships are non-linear.
+SKETCH|Student attributes (attendance, internal marks, study hrs, branch);StringIndexer + OneHot (categorical);VectorAssembler → features;LinearRegression (label = final score);Evaluate RMSE / R² on test|0>1,1>2,0>2,2>3,3>4|One horizontal pipeline; write "label = finalScore" under the model box.
+PT|1|Problem type|Label is **continuous** → **regression** (classification would only fit pass/fail).
+PT|1|Features|Numeric (attendance %, CIE marks, study hours) + categorical (branch, section) via **StringIndexer + OneHotEncoder**, combined with **VectorAssembler**.
+PT|1|Algorithm justification|**LinearRegression**: fast, distributed, interpretable coefficients (e.g. +1 internal mark → +x final marks); use **regParam** to avoid overfitting; tree ensembles capture non-linearity.
+PT|1|Evaluation + tuning|**RegressionEvaluator** with **RMSE / R²**; tune regParam with **CrossValidator + ParamGridBuilder**; report test RMSE.
+FORMULA|\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}|RMSE = √[Σ(actual − predicted)² / n]
+CODE|exam_score.py · PySpark|python
+from pyspark.ml import Pipeline
+from pyspark.ml.feature import StringIndexer, OneHotEncoder, VectorAssembler
+from pyspark.ml.regression import LinearRegression
+from pyspark.ml.evaluation import RegressionEvaluator
+train, test = df.randomSplit([0.8, 0.2], seed=42)
+idx = StringIndexer(inputCol="branch", outputCol="b_idx")
+ohe = OneHotEncoder(inputCols=["b_idx"], outputCols=["b_vec"])
+vec = VectorAssembler(inputCols=["attendance", "cie", "hours", "b_vec"], outputCol="features")
+lr  = LinearRegression(featuresCol="features", labelCol="finalScore", regParam=0.1)
+model = Pipeline(stages=[idx, ohe, vec, lr]).fit(train)
+rmse = RegressionEvaluator(labelCol="finalScore", metricName="rmse").evaluate(model.transform(test))
+ENDCODE
+END|**Worked check [1M]:** errors +2 and −4 → RMSE = √((4 + 16)/2) = √10 ≈ **3.16 marks** — lower is better.
+TWIST|**Classification twist (pass/fail):** use LogisticRegression / RandomForestClassifier with **F1 / AUC**.
+TWIST|**Tuning question:** ParamGridBuilder (regParam 0.01, 0.1) × 3 folds = 6 fits → best params refit on full training → evaluate on test once.
+TWIST|**Recommendation twist:** ALS on (userId, itemId, rating), RMSE on held-out ratings, `coldStartStrategy="drop"` + popularity fallback for new users.
+ENDMA
+
+BANK|Employee RDD with four partitions (GenAI skill)|2024 · CIE I · Q3 (RDD code)|5M
+BQ|Employee data: (Employee_Name, YearsOfExperience, Skills, Branch). Create an RDD with four partitions; keep employees with more than five years of experience; keep those skilled in "GenAI"; display the count of employees with at least five years of experience skilled in GenAI.
+CODE|employee_rdd.py · PySpark|python
+emps = sc.parallelize([
+    ("Asha", 6, ["GenAI", "Python"], "Bengaluru"),
+    ("Ravi", 3, ["Java"], "Pune"),
+    ("Meera", 8, ["GenAI"], "Chennai"),
+    ("Kiran", 5, ["GenAI", "SQL"], "Delhi")], 4)        # four partitions
+senior = emps.filter(lambda e: e[1] > 5)                 # > 5 years
+genai  = emps.filter(lambda e: "GenAI" in e[2])          # GenAI skill
+count  = emps.filter(lambda e: e[1] >= 5 and "GenAI" in e[2]).count()
+print(emps.getNumPartitions(), senior.collect(), count)  # 4 [...] 3
+ENDCODE
+BNOTE|Marks: parallelize with 4 [1M] · two filters with correct lambdas [2M] · combined condition + count() action [1M] · output line [1M].
+BANK|Sales CSV — total, top-selling, average price|Jul/Aug 2025 · Backlog · Q8a|8M
+BQ|sales_data.csv(transaction_id, product_id, quantity, price): load and register a temp table; total sales per product; top-selling products; average price per product.
+CODE|sales_sql.py · PySpark|python
+sales = spark.read.csv("sales_data.csv", header=True, inferSchema=True)
+sales.createOrReplaceTempView("sales")
+spark.sql("""SELECT product_id, SUM(quantity * price) AS total_sales
+             FROM sales GROUP BY product_id""").show()
+spark.sql("""SELECT product_id, SUM(quantity) AS units FROM sales
+             GROUP BY product_id ORDER BY units DESC LIMIT 5""").show()
+spark.sql("""SELECT product_id, ROUND(AVG(price), 2) AS avg_price
+             FROM sales GROUP BY product_id""").show()
+ENDCODE
+BNOTE|Marks: load + temp view [2M] · each query [2M] — GROUP BY is the key word examiners look for.
+BANK|Employee + Department join queries|2024 · CIE II · Q2|8M
+BQ|Employee(EmployeeID, Name, DepartmentID, Salary, Age, Gender), Department(DepartmentID, DepartmentName). Find male/female counts in CSE; highest-paid employee in ISE; employees with salary above a threshold; departments without employees; total salary paid in ECE.
+CODE|emp_dept.sql · Spark SQL|sql
+SELECT e.Gender, COUNT(*) AS n FROM employee e JOIN department d
+  ON e.DepartmentID = d.DepartmentID WHERE d.DepartmentName = 'CSE' GROUP BY e.Gender;
+SELECT e.Name, e.Salary FROM employee e JOIN department d ON e.DepartmentID = d.DepartmentID
+  WHERE d.DepartmentName = 'ISE' ORDER BY e.Salary DESC LIMIT 1;
+SELECT COUNT(*) FROM employee WHERE Salary > 50000;
+SELECT d.DepartmentName FROM department d LEFT JOIN employee e
+  ON d.DepartmentID = e.DepartmentID WHERE e.EmployeeID IS NULL;
+SELECT SUM(e.Salary) AS total FROM employee e JOIN department d
+  ON e.DepartmentID = d.DepartmentID WHERE d.DepartmentName = 'ECE';
+ENDCODE
+BNOTE|Write the two `createOrReplaceTempView` lines first (1M). LEFT JOIN … IS NULL is the only correct "without employees" pattern.
+BANK|Student database — CGPA and elective|Feb 2024 · SEE · Q8a|6M
+BQ|Create a student table and retrieve students whose CGPA is greater than 8 and students who opted for the "Virtual Reality" elective.
+CODE|students.py · PySpark|python
+rows = [(1, "Anu", 8.7, "Virtual Reality"), (2, "Bala", 7.9, "Cloud"),
+        (3, "Chitra", 9.1, "Virtual Reality")]
+spark.createDataFrame(rows, ["usn", "name", "cgpa", "elective"]) \
+     .createOrReplaceTempView("students")
+spark.sql("SELECT * FROM students WHERE cgpa > 8").show()
+spark.sql("SELECT * FROM students WHERE elective = 'Virtual Reality'").show()
+ENDCODE
+BNOTE|createDataFrame with a schema list [2M] · temp view [1M] · each WHERE query [1.5M].
+BANK|Scala syntax for a Spark ML pipeline|Jan 2026 · SEE · Q9b|7M
+BQ|Write the Scala syntax for creating and running a Spark ML pipeline.
+CODE|pipeline.scala · spark-shell|scala
+import org.apache.spark.ml.Pipeline
+import org.apache.spark.ml.classification.LogisticRegression
+import org.apache.spark.ml.feature.{HashingTF, Tokenizer}
+val training = spark.createDataFrame(Seq(
+  (0L, "spark is fast", 1.0), (1L, "hadoop map reduce", 0.0)
+)).toDF("id", "text", "label")
+val tokenizer = new Tokenizer().setInputCol("text").setOutputCol("words")
+val hashingTF = new HashingTF().setInputCol("words").setOutputCol("features")
+val lr = new LogisticRegression().setMaxIter(10).setRegParam(0.01)
+val pipeline = new Pipeline().setStages(Array(tokenizer, hashingTF, lr))
+val model = pipeline.fit(training)                       // Estimator → PipelineModel
+val test = spark.createDataFrame(Seq((2L, "spark streaming"))).toDF("id", "text")
+model.transform(test).select("id", "text", "probability", "prediction").show()
+ENDCODE
+BNOTE|Imports [1M] · training DataFrame [1M] · three stages [2M] · setStages + fit [2M] · transform + show [1M].
+
+CARD|What starts a Spark job: map, filter, cache or count?|**count()** — it is an action. map/filter are transformations; cache only marks the RDD for persistence.|rdd
+CARD|Where does Spark cut a DAG into stages?|At **wide (shuffle) dependencies** — reduceByKey, groupByKey, join, repartition. Narrow ops are pipelined in one stage.|rdd
+CARD|cache() vs persist()?|cache() = persist(MEMORY_ONLY) for RDDs. persist(level) chooses the storage level (MEMORY_AND_DISK, DISK_ONLY, *_2 …).|rdd
+CARD|persist() vs checkpoint()?|persist keeps lineage and lives on executors; checkpoint writes to reliable storage (HDFS) and **truncates lineage**.|rdd
+CARD|How many tasks run in a stage?|**One task per partition** of the stage's final RDD.|rdd
+CARD|What makes an RDD "resilient"?|Its **lineage**: a lost partition is recomputed from the recorded transformations on its parent partitions.|rdd
+CARD|Driver vs cluster manager vs executor?|Driver plans + schedules tasks; cluster manager allocates resources; executors run tasks and cache data.|cluster
+CARD|Name four cluster managers Spark can use.|Standalone, Hadoop YARN, Kubernetes, (Apache Mesos — deprecated).|cluster
+CARD|Broadcast variable in one line?|A **read-only** value shipped **once per executor** for all tasks — e.g. a country-code lookup.|pair
+CARD|Accumulator in one line?|An **add-only** variable tasks update and **only the driver reads** — e.g. counting malformed records.|pair
+CARD|reduceByKey vs groupByKey?|reduceByKey combines locally before the shuffle (less data); groupByKey ships every value.|pair
+CARD|countByKey on [(a,2),(a,3),(b,7)]?|{a: 2, b: 1}|pair
+CARD|What is a DataFrame?|A distributed table of Rows with **named columns and a schema**, optimized by Catalyst.|sql
+CARD|Four phases of the Catalyst optimizer?|Analysis → logical optimization → physical planning (cost model) → code generation.|sql
+CARD|Three features of Parquet?|Columnar storage, compression per column, schema stored with data (+ column pruning & predicate pushdown).|sql
+CARD|First three lines of any Spark SQL answer?|SparkSession.builder…getOrCreate(); spark.read.csv(path, header=True, inferSchema=True); df.createOrReplaceTempView("t").|sql
+CARD|What is a DStream?|A **continuous sequence of RDDs**, one per batch interval.|dstream
+CARD|Batch interval vs window length vs slide?|Batch = how often a job runs; window = how much history; slide = how often the window moves (multiples of batch).|dstream
+CARD|Two kinds of streaming checkpointing?|Metadata checkpointing (driver recovery) and data checkpointing (stateful RDDs, cuts lineage).|dstream
+CARD|Append vs Update vs Complete?|Append = new final rows; Update = changed rows; Complete = whole result table each trigger.|structured
+CARD|Which sink supports only Append?|The **file sink** (parquet/json/csv).|structured
+CARD|How does Spark handle late events?|Event-time windows + **watermark** (`withWatermark("eventTime","10 minutes")`).|structured
+CARD|Transformer vs Estimator?|Transformer: transform(df) → df. Estimator: fit(df) → Model (a Transformer).|pipeline
+CARD|What does pipeline.fit(train) return?|A **PipelineModel** — a Transformer you call `.transform(test)` on.|pipeline
+CARD|PCA vs ChiSqSelector?|PCA creates new combined dimensions; a selector keeps a subset of the original features.|features
+CARD|Why end with VectorAssembler?|MLlib estimators need **one numeric vector column** (features).|features
+CARD|Predicting a final exam score is which ML task?|**Regression** (LinearRegression / GBTRegressor), evaluated with RMSE / R².|models
+CARD|ALS cold-start fix?|`coldStartStrategy="drop"` during evaluation + a popularity fallback for new users/items.|models

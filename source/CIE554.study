@@ -1,0 +1,440 @@
+UNIT|CIE554|3|Node.js, HTTP, npm and file APIs|Follow a request from socket to response and write a small server that handles input deliberately.
+T|Node.js architecture, features and setup|node
+I|One counter attendant can start several slow requests and serve ready customers while they wait.
+B|Define the runtime|Node.js runs JavaScript outside the browser. V8 executes JavaScript. Node APIs and libuv support an event loop and asynchronous I/O, using the OS or worker pool depending on operation. JavaScript callbacks on the main loop usually run one at a time.
+B|Trace an HTTP request|The socket supplies bytes, Node emits a request with method, path, headers and body stream, your callback routes the request, and ServerResponse supplies status, headers and response body. Nonblocking waits allow progress on other requests. CPU-heavy JavaScript still blocks the loop.
+B|Set up a project|Install a suitable Node.js LTS distribution including npm. Verify node -v and npm -v. npm init -y creates package.json, npm install stores dependency ranges and resolves a lockfile, and npm ci installs from a compatible lockfile for reproducibility.
+G|Client socket;Node HTTP;Event loop / V8;OS or worker pool;HTTP response|0>1,1>2,2>3,3>2,2>4
+V|Model|Good fit|Trade-off
+R|Event loop with async I/O|Lots of concurrent waiting requests|CPU-intensive work on main thread delays callbacks
+R|Thread per request|Straight-line code with blocking APIs|More threads can increase memory or scheduling costs
+M|One JavaScript callback thread can coordinate many pending I/O operations.
+X|While the server awaits a file read, it can queue and serve a small GET response. Replacing the read with a long synchronous loop blocks the callback thread and increases latency for both.
+T|Raw HTTP GET and POST|http
+I|A GET asks for a resource. A POST sends data for the server to process, often to create a resource.
+B|Separate branches|Read method and pathname, set content type and status on each route, and finish with res.end. Accumulate POST body chunks or parse a stream. Parse JSON in a guarded block and validate expected fields.
+B|Use status codes|200 returns a result, 201 acknowledges creation and may include Location, 400 signals invalid input, 404 unknown resource, 405 unsupported method for a known route and 413 oversized body.
+B|Explain event handling|Request data and end events support stream input. A classic EventEmitter calls registered listeners when emit runs. on listens repeatedly, once listens one time and an error listener allows expected errors to be handled.
+D|Request>Route by method>Parse / process>Respond|Mark 400, 404 and 405 as side exits.
+M|Method and path choose the route. Status and body describe the outcome.
+C|server.cjs · Raw HTTP server|javascript
+const http = require('node:http');
+const notes = [];
+function send(res, status, data, extra = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json', ...extra });
+  res.end(JSON.stringify(data));
+}
+http.createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  if (path !== '/notes') return send(res, 404, { error: 'Unknown route' });
+  if (req.method === 'GET') return send(res, 200, notes);
+  if (req.method !== 'POST') {
+    return send(res, 405, { error: 'Use GET or POST' }, { Allow: 'GET, POST' });
+  }
+  try {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+      size += chunk.length;
+      if (size > 8192) {
+        send(res, 413, { error: 'Body exceeds 8 KiB' });
+        req.resume();
+        return;
+      }
+      chunks.push(chunk);
+    }
+    const { text } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (typeof text !== 'string' || !text.trim()) {
+      return send(res, 400, { error: 'text is required' });
+    }
+    const note = { id: notes.length + 1, text: text.trim() };
+    notes.push(note);
+    send(res, 201, note);
+  } catch {
+    if (!res.destroyed && !res.headersSent) send(res, 400, { error: 'Bad JSON' });
+  }
+}).listen(3000);
+ENDCODE
+W|Run node server.cjs. GET /notes returns an empty array at startup.|POST JSON such as {"text":"Revise Node"} creates a note and responds 201.|The next GET shows that note. The in-memory array resets when the process restarts.
+T|npm, EventEmitter and JSON-file CRUD|fs
+I|A small file is a notebook you can reopen after restarting. A package manifest is the list of tools needed to work on it.
+B|Name dependency files|package.json declares metadata, scripts and dependencies. package-lock.json captures the resolved tree. dependencies are needed for runtime where referenced, while devDependencies support build/test tools. Use npm run script to invoke a declared script.
+B|Trace file operations|fs/promises supports asynchronous readFile/writeFile. Decode UTF-8, parse JSON, create/read/update/delete records by stable id, serialize the result, and handle ENOENT or invalid data. Serialize competing read-modify-write operations or use a database.
+B|Describe events|Use EventEmitter to decouple a change from notifications. Register with on/once and emit a payload. A listener runs synchronously when emit is called by default. Use separate I/O promises for asynchronous work.
+D|Read and parse>Find by id>Apply CRUD>Persist and emit|Write the read-only branch directly to the response.
+M|Manifest declares; lockfile resolves; modules are installed.
+C|file-store.cjs · Run one writer at a time|javascript
+const fs = require('node:fs/promises');
+const { randomUUID } = require('node:crypto');
+const { EventEmitter } = require('node:events');
+const notices = new EventEmitter();
+notices.on('saved', count => console.log('Saved entries:', count));
+const file = 'notes.json';
+
+async function readNotes() {
+  try { return JSON.parse(await fs.readFile(file, 'utf8')); }
+  catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+async function change(op, id, text) {
+  const previous = await readNotes();
+  if (op === 'read') return previous;
+  let next;
+  if (op === 'create') next = [...previous, { id: randomUUID(), text }];
+  else if (!previous.some(n => n.id === id)) throw new Error('Unknown id');
+  else if (op === 'update') next = previous.map(n => n.id === id ? { id, text } : n);
+  else if (op === 'delete') next = previous.filter(n => n.id !== id);
+  else throw new Error('Unknown operation');
+  await fs.writeFile(file + '.tmp', JSON.stringify(next), 'utf8');
+  await fs.rename(file + '.tmp', file);
+  notices.emit('saved', next.length);
+  return next;
+}
+(async () => {
+  const notes = await change('create', null, 'Read Unit 3');
+  const id = notes.at(-1).id;
+  console.log(await change('read'));
+  await change('update', id, 'Solve Unit 3');
+  await change('delete', id);
+})().catch(error => { console.error(error.message); process.exitCode = 1; });
+ENDCODE
+W|Missing input file starts as an empty array; invalid JSON surfaces as an error.|The demo creates, reads, edits and removes one note in series.|Write then rename avoids publishing a partly written file in this single-writer example.
+UNIT|CIE554|4|MongoDB integration and Express|Model documents around access patterns, connect Node to MongoDB and map HTTP verbs to database calls.
+T|SQL, NoSQL, BSON and modeling|modeling
+I|Store details together when you usually read them together. Store references when a shared record has a life of its own.
+B|Compare data models|SQL commonly uses tables, schemas, joins and relational constraints. MongoDB stores BSON documents in collections and supports nested data, indexes, aggregation, schema validation and transactions when needed. Flexible schema permits variation while validation keeps required structure.
+B|Choose embedding or references|Embed small bounded, owned data read together, such as shipping address snapshots or line items. Reference shared or independently growing data, such as customers, catalog products or large reviews. Consider update frequency, atomic writes and access patterns.
+B|Optimize the queries|Use unique _id and indexes for frequently filtered or sorted fields. A compound index such as {customerId:1, createdAt:-1} supports listing one customer’s newest orders. Indexes cost storage and write work.
+V|Need|Model|Reason
+R|Show order and purchase price together|Embed a line-item snapshot|Preserves historical price and supports a single read
+R|Show one customer’s orders|Order has customerId|Customer record is shared and independently updated
+R|Search by SKU|Unique product index|Supports lookup and invariant
+M|Model for the question your app asks most.
+X|Use customers(id,email), products(id,sku,price) and orders(id,customerId,createdAt,items:[{productId,qty,unitPrice}]). The order snapshot keeps price at purchase even when product price changes. Choose index by the query predicate, not by guessing at all fields.
+T|Atlas, Compass, local setup and MongoDB CRUD|mongo
+I|The database is the warehouse. Compass is a window you can look through. Atlas is a managed place to host the warehouse.
+B|Distinguish setup tools|Local mongo is the server you operate. Atlas manages hosted clusters, database users and allowed client network access. Compass is a desktop client for Atlas or local. Use a driver connection URI in the environment and keep credentials private.
+B|Name the operations|insertOne creates, find/findOne read, updateOne with $set edits and deleteOne removes. Use the right ObjectId type, a validated filter and result counts. Check matchedCount separately from modifiedCount.
+B|Explain connection lifecycle|Connect using MongoClient, select database and collection and reuse the pooled client across server requests. Catch failures and close clients for short scripts or controlled shutdown. A JSON file can be read, parsed, validated and inserted.
+D|File / request>Node + MongoClient>Collection>Result|Draw Compass beside the database as a separate client.
+M|Atlas hosts. Compass inspects. MongoClient connects code.
+C|mongo-demo.cjs · Run with npm install mongodb|javascript
+const { MongoClient } = require('mongodb');
+const client = new MongoClient(process.env.MONGODB_URI ??
+  'mongodb://127.0.0.1:27017');
+async function main() {
+  try {
+    await client.connect();
+    const notes = client.db('study').collection('notes');
+    const { insertedId } = await notes.insertOne({ text: 'Read MongoDB' });
+    console.log(await notes.findOne({ _id: insertedId }));
+    await notes.updateOne({ _id: insertedId }, { $set: { text: 'Practise CRUD' } });
+    console.log(await notes.findOne({ _id: insertedId }));
+    await notes.deleteOne({ _id: insertedId });
+  } finally { await client.close(); }
+}
+main().catch(error => { console.error(error.message); process.exitCode = 1; });
+ENDCODE
+W|Connect locally or set MONGODB_URI from your deployment environment.|Use the inserted ObjectId as the filter for read, update and delete.|For file import, read and validate an array before insertMany and handle an empty array separately.
+T|Express middleware and a database-backed REST API|express
+I|Express puts recurring work such as JSON decoding in shared middleware, then hands each route its own job.
+B|Explain middleware|express.json parses JSON before handler execution. A route handles a method and path. Validate body and identifiers, query through MongoClient, then send clear status codes. Run the error middleware after routes.
+B|Map CRUD to HTTP|GET /notes reads, POST /notes creates, PATCH /notes/:id alters supplied fields and DELETE /notes/:id removes. Invalid identifier gets 400, absent object 404, create 201 and successful delete 204.
+B|Explain async failures|Await database operations and send operational failures through a central error handler. Start listening only after connection, reuse the pool and shut down gracefully. Use an explicit 404 for unmatched routes when building a complete service.
+D|HTTP>JSON middleware>Route + validation>MongoDB>Response|Draw invalid-data and operational-error side paths.
+M|Validate first, query second, respond once.
+C|route-demo.cjs · Express 5 + MongoDB driver|javascript
+const express = require('express');
+const { MongoClient, ObjectId } = require('mongodb');
+const app = express();
+app.use(express.json({ limit: '16kb' }));
+const client = new MongoClient(process.env.MONGODB_URI ??
+  'mongodb://127.0.0.1:27017');
+async function start() {
+  await client.connect();
+  const notes = client.db('study').collection('notes');
+  app.get('/notes', async (_req, res) => res.json(await notes.find().limit(100).toArray()));
+  app.post('/notes', async (req, res) => {
+    const text = req.body?.text?.trim?.();
+    if (!text) return res.status(400).json({ error: 'Supply text' });
+    const { insertedId: _id } = await notes.insertOne({ text });
+    res.status(201).location('/notes/' + _id).json({ _id, text });
+  });
+  app.get('/notes/:id', async (req, res) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid id' });
+    }
+    const note = await notes.findOne({ _id: new ObjectId(req.params.id) });
+    return note ? res.json(note) : res.status(404).json({ error: 'Missing note' });
+  });
+  app.use((_req, res) => res.status(404).json({ error: 'Unknown route' }));
+  app.use((error, _req, res, _next) => {
+    const status = error.status === 400 || error.status === 413 ? error.status : 500;
+    res.status(status).json({ error: status === 500 ? 'Server error' : 'Invalid body' });
+  });
+  app.listen(3000);
+}
+start().catch(error => { console.error(error.message); process.exitCode = 1; });
+ENDCODE
+W|Install express@5 and mongodb, then start with node route-demo.cjs.|The JSON parser runs before validation and one pool serves all routes.|For PATCH and DELETE use updateOne/deleteOne with an ObjectId and check matchedCount/deletedCount.
+UNIT|CIE554|5|MERN deployment, access control, Git and Sonar|Explain the route from browser to database and the checks between a contribution and a production release.
+T|MERN architecture, authentication and authorization|mern
+I|A receptionist checks your identity. A room key determines which doors you can open.
+B|Trace the stack|React renders the browser UI and calls an Express API running on Node.js. MongoDB stores users and domain records. During registration validate input, uniquely index email and hash passwords using a suitable library. During login compare a submitted password with the hash and issue an expiring session or verifiable token.
+B|Enforce access at the API|Authentication proves identity. Authorization checks role, ownership and the requested action after authentication. Use 401 for missing/invalid credentials and 403 for otherwise authenticated but forbidden role access. Scope database queries by owner unless explicitly allowing a privileged role.
+B|Describe browser and service controls|Enforce TLS and keep app secrets/DB URI outside the frontend. If using session cookies, use HttpOnly, Secure and suitable SameSite settings, CSRF protection for mutating requests, expiry and a shared store. If using tokens, verify signature, expiry, issuer and audience as applicable.
+G|React form;Express API;Password check;Session or token;Protected route;MongoDB|0>1,1>2,2>3,3>4,4>5
+V|Route|Service behavior|Result
+R|POST /api/register|Validate email/password, hash and create default user|201
+R|POST /api/login|Compare hash and establish session|200 or 401
+R|GET /api/tasks|Return own tasks|200 or 401
+R|POST /api/tasks|Create one record with caller owner id|201
+R|PATCH /api/tasks/:id|Change allowed fields on an owned record|200 or 404
+R|DELETE /api/tasks/:id|Remove caller’s record|204 or 404
+R|GET /api/admin/stats|Apply session and role gate|200/401/403
+M|The server authorizes the action, even if the browser already hides the button.
+C|auth-routes.mjs · Integrate with users/tasks MongoDB collections|javascript
+import { hash, compare } from 'bcryptjs';
+import { ObjectId } from 'mongodb';
+
+export async function mountRoutes(app, users, tasks) {
+  await users.createIndex({ email: 1 }, { unique: true });
+  app.post('/api/register', async (req, res) => {
+    const email = typeof req.body?.email === 'string'
+      ? req.body.email.trim().toLowerCase() : '';
+    const password = req.body?.password;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        typeof password !== 'string' || password.length < 12 ||
+        Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ error: 'Invalid email or password length' });
+    }
+    try {
+      await users.insertOne({ email, digest: await hash(password, 12), role: 'user' });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({ error: 'Email already registered' });
+      }
+      throw error;
+    }
+    res.status(201).json({ email });
+  });
+
+  app.post('/api/login', async (req, res) => {
+    const email = typeof req.body?.email === 'string'
+      ? req.body.email.trim().toLowerCase() : '';
+    const password = req.body?.password;
+    const user = await users.findOne({ email });
+    if (!user || typeof password !== 'string' ||
+        Buffer.byteLength(password, 'utf8') > 72 ||
+        !(await compare(password, user.digest))) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+    await new Promise((resolve, reject) => {
+      req.session.regenerate(error => error ? reject(error) : resolve());
+    });
+    req.session.userId = String(user._id);
+    res.json({ email: user.email, role: user.role });
+  });
+
+  async function requireUser(req, res, next) {
+    const id = req.session?.userId;
+    if (!id) return res.status(401).json({ error: 'Sign in' });
+    const user = await users.findOne({ _id: new ObjectId(id) },
+      { projection: { role: 1 } });
+    if (!user) return res.status(401).json({ error: 'Sign in' });
+    req.user = user;
+    next();
+  }
+
+  app.get('/api/tasks', requireUser, async (req, res) => {
+    res.json(await tasks.find({ owner: req.user._id }).limit(100).toArray());
+  });
+  app.post('/api/tasks', requireUser, async (req, res) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    if (!title) return res.status(400).json({ error: 'Title required' });
+    const task = { owner: req.user._id, title, done: false };
+    const { insertedId } = await tasks.insertOne(task);
+    res.status(201).json({ ...task, _id: insertedId });
+  });
+
+  function ownedTask(req, res, next) {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid id' });
+    }
+    req.taskFilter = { _id: new ObjectId(req.params.id), owner: req.user._id };
+    next();
+  }
+  app.patch('/api/tasks/:id', requireUser, ownedTask, async (req, res) => {
+    if (typeof req.body?.done !== 'boolean') {
+      return res.status(400).json({ error: 'Supply a Boolean done value' });
+    }
+    const result = await tasks.updateOne(req.taskFilter, { $set: { done: req.body.done } });
+    if (!result.matchedCount) return res.status(404).json({ error: 'Missing task' });
+    res.json({ done: req.body.done });
+  });
+  app.delete('/api/tasks/:id', requireUser, ownedTask, async (req, res) => {
+    const result = await tasks.deleteOne(req.taskFilter);
+    if (!result.deletedCount) return res.status(404).json({ error: 'Missing task' });
+    res.status(204).end();
+  });
+  app.get('/api/admin/stats', requireUser, async (req, res) => {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+    res.json({ tasks: await tasks.countDocuments() });
+  });
+  app.post('/api/logout', requireUser, (req, res, next) => {
+    req.session.destroy(error => {
+      if (error) return next(error);
+      res.clearCookie('sid', { path: '/' }).status(204).end();
+    });
+  });
+}
+ENDCODE
+W|Mount after Express JSON, session and request-origin/CSRF middleware. Enable login rate limits in a deployed service.|Registration chooses the user role server-side. On login the session is regenerated and stores only the identity.|Every task query is owned by the authenticated user, while the admin route has a separate role check.
+T|Deploying and operating the MERN app|deploy
+I|A release should move through the same checks every time, and you should know how to move back when it fails.
+B|Build and configure|React creates static assets. Node/Express runs as a service with environment secrets and a MongoDB connection. Host frontend and API under one origin or configure allowed CORS precisely and plan credentials, routing and health checks.
+B|Test and deploy|CI installs from the lockfile, runs tests and analysis, builds artifacts and deploys to staging. Validate front-end routing, API responses, authentication, authorization, database indexes and service checks. Promote a versioned artifact after checks.
+B|Recover and monitor|Track revisions, error rates and latency. Check frontend environment at build time and server secrets at runtime. Preserve the previous release and design data changes to permit safe rollback.
+D|Commit>Install / test / scan>Build front and API>Staging smoke tests>Promote and monitor|Add rollback from failed monitoring to the previous known-good release.
+M|Frontend build. Backend run. Database persist. Release verify.
+C|server.mjs · Wire the task API and static React build|javascript
+import express from 'express';
+import session from 'express-session';
+import MongoStore from 'connect-mongo';
+import { MongoClient } from 'mongodb';
+import { mountRoutes } from './auth-routes.mjs';
+
+const { MONGODB_URI, SESSION_SECRET, APP_ORIGIN } = process.env;
+if (!MONGODB_URI || !SESSION_SECRET || !APP_ORIGIN) {
+  throw new Error('Set MONGODB_URI, SESSION_SECRET and APP_ORIGIN');
+}
+const usingTLS = new URL(APP_ORIGIN).protocol === 'https:';
+const app = express();
+if (usingTLS) app.set('trust proxy', 1); // One trusted proxy in this deployment.
+app.use(express.json({ limit: '16kb' }));
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PATCH', 'DELETE'].includes(req.method) &&
+      req.get('origin') !== APP_ORIGIN) {
+    return res.status(403).json({ error: 'Origin rejected' });
+  }
+  next();
+});
+app.use(session({
+  name: 'sid', secret: SESSION_SECRET, resave: false, saveUninitialized: false,
+  store: MongoStore.create({ mongoUrl: MONGODB_URI, dbName: 'study' }),
+  cookie: { httpOnly: true, secure: usingTLS, sameSite: 'lax', maxAge: 3600000 }
+}));
+const client = await new MongoClient(MONGODB_URI).connect();
+const database = client.db('study');
+await mountRoutes(app, database.collection('users'), database.collection('tasks'));
+app.get('/health', (_req, res) => res.sendStatus(204));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route' }));
+app.use(express.static('dist'));
+app.use((error, _req, res, _next) => {
+  const status = [400, 413].includes(error.status) ? error.status : 500;
+  res.status(status).json({ error: status === 500 ? 'Server error' : 'Invalid body' });
+});
+app.listen(process.env.PORT ?? 3000);
+ENDCODE
+W|Install express@5 express-session connect-mongo mongodb bcryptjs; run node server.mjs.|Serve React assets in dist and use the same origin for its API requests.|Configure the exact trusted proxy count for the chosen topology, and set strong secrets plus deployment rate limits.
+C|src/App.jsx · React task screen|javascript
+import { useState } from 'react';
+
+export default function App() {
+  const [tasks, setTasks] = useState([]);
+  const [message, setMessage] = useState('');
+  const [role, setRole] = useState('');
+  const [adminCount, setAdminCount] = useState(null);
+  async function api(path, method = 'GET', body) {
+    const response = await fetch('/api' + path, {
+      method,
+      ...(body && { headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body) })
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+    return response.status === 204 ? null : response.json();
+  }
+  async function run(action) {
+    try {
+      const notice = await action();
+      setMessage(notice ?? '');
+    } catch (error) { setMessage(error.message); }
+  }
+  async function refresh() { setTasks(await api('/tasks')); }
+  function auth(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const route = event.nativeEvent.submitter?.value ?? 'login';
+    run(async () => {
+      const session = await api('/' + route, 'POST', Object.fromEntries(form));
+      if (route === 'login') { setRole(session.role); setAdminCount(null); await refresh(); }
+      return route === 'register' ? 'Account created. Sign in.' : 'Signed in.';
+    });
+  }
+  function create(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const title = new FormData(form).get('title');
+    run(async () => { await api('/tasks', 'POST', { title }); form.reset(); await refresh(); });
+  }
+  return <main>
+    <h1>Study tasks</h1>
+    <form onSubmit={auth}>
+      <label>Email <input type="email" name="email" required /></label>
+      <label>Password <input type="password" name="password" required /></label>
+      <button value="login">Sign in</button><button value="register">Register</button>
+    </form>
+    <p role="status">{message}</p>
+    <button onClick={() => run(refresh)}>Load tasks</button>
+    <button onClick={() => run(async () => {
+      await api('/logout', 'POST'); setTasks([]); setRole('');
+      setAdminCount(null); return 'Signed out.';
+    })}>Sign out</button>
+    {role === 'admin' && <section aria-label="Admin dashboard">
+      <button onClick={() => run(async () => {
+        setAdminCount((await api('/admin/stats')).tasks);
+      })}>Load admin stats</button>
+      {adminCount !== null && <p>Total tasks: {adminCount}</p>}
+    </section>}
+    <form onSubmit={create}>
+      <label>Task <input name="title" required /></label><button>Add</button>
+    </form>
+    <ul>{tasks.map(task => <li key={task._id}>
+      <label><input type="checkbox" checked={task.done} onChange={() => run(async () => {
+        await api('/tasks/' + task._id, 'PATCH', { done: !task.done }); await refresh();
+      })} />{task.title}</label>
+      <button onClick={() => run(async () => {
+        await api('/tasks/' + task._id, 'DELETE'); await refresh();
+      })}>Delete</button>
+    </li>)}</ul>
+  </main>;
+}
+ENDCODE
+W|Place App.jsx at src/App.jsx in a Vite React scaffold, keeping the provided src/main.jsx and index.html. Run npm run build to populate dist.|Same-origin fetch carries the session cookie and resynchronizes state after each CRUD change.|The admin stats control uses the login result to show the panel and the authenticated request to display data. Use a separately provisioned admin account; registration always creates a user.
+T|Distributed Git, workflows and contribution|git
+I|Each developer can have a copy of project history and work independently before asking the team to merge changes.
+B|Explain VCS and Git|VCS records change history and supports comparison, collaboration and rollback. Distributed Git clones repository history and allows local commits. Distinguish working tree, staging area and local history. A remote tracks shared branches.
+B|Compare workflows|Shared-repo feature branches suit teams with contribution access. Fork-and-pull works for outside contributors. An integration-manager workflow uses review and a maintainer merge. Fetch updates references. Pull fetches and integrates according to configuration.
+B|Trace contribution|Sync, create a feature branch, edit/test, stage and commit, push, open a PR, respond to review and CI, merge after approval and delete the temporary branch. Resolve conflicts and rerun checks.
+D|Sync main>Feature branch>Commit and push>PR / CI / review>Merge|Draw the feature branch parallel to main, then reconnect at merge.
+M|Fetch to observe. Commit locally. Push to share. PR to review.
+C|Terminal · Feature branch workflow|shell
+git switch main
+git pull --ff-only origin main
+git switch -c feat/task-filters
+git add src/App.jsx
+git commit -m "Add task filters"
+git push -u origin feat/task-filters
+ENDCODE
+W|Sync the shared main branch and create an isolated feature branch.|Stage relevant changes and commit after checks.|Push the branch and open a PR. With a fork, keep the original as upstream and push to your fork.
+T|SonarQube and SonarLint quality feedback|sonar
+I|An editor flags a problem while you type. The team’s central scan records findings for the whole change and applies shared release criteria.
+B|Explain static analysis|Review code without running it to flag bugs, vulnerabilities and maintainability issues. SonarQube scanner submits analysis to the server. Coverage typically comes from separately generated test reports. SonarLint, also called SonarQube for IDE in current naming, gives editor feedback.
+B|Define profile and gate|The quality profile enables rules per language. The quality gate evaluates metrics against configured thresholds, often on new code. Connected IDE mode can align local rules with project rules.
+B|Trace a release check|Run lint/tests and produce coverage. Run the scanner in CI with the project identifier and secret token. Review issues and gate status at PR, address failures and rescan before release.
+D|Editor feedback>Commit + CI tests>Sonar scanner>Central quality gate|Label profile near rules and gate near the release decision.
+M|Profile asks what to scan for. Gate asks whether the measured result passes.
+X|A PR adds 20 executable lines and covers 14; new-line coverage is 70%. If the project gate requires 80%, add tests to reach at least 16 covered lines and rerun analysis. Read the report’s exact metric because line coverage and an aggregate coverage metric can differ.
+

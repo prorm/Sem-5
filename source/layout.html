@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Semester 5 CIE II Study OS — Units 3–5 for six subjects: question radar, animated explanations, full-marks master answers, flashcards, timed mocks and one-click PDFs.">
+<meta name="theme-color" content="#FAF8F5">
+<title>CIE II Study OS · Semester 5</title>
+<script>try{var t=localStorage.getItem('cie2-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>@@CSS@@</style>
+<script src="pdfs/manifest.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top"><div class="top-inner">
+<a class="wordmark" href="#/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h6.5c1.2 0 2.5 1 2.5 2.5 0-1.5 1.3-2.5 2.5-2.5H21v13h-6.5c-1.5 0-2.5.7-2.5 1.5 0-.8-1-1.5-2.5-1.5H3zM12 8v11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>CIE II <em>Study OS</em></span></a>
+<div class="toolbar js-only" role="group" aria-label="Study tools">
+<label class="switcher"><span class="sr">Subject</span><select id="subject-switch" aria-label="Switch subject"><option value="">All subjects</option>@@OPTIONS@@</select></label>
+<button class="control toggle" id="panic" type="button" aria-pressed="false" title="Show only ★★★ topics, their simulators and master answers">90-min Panic Mode</button>
+<button class="control icon" id="theme" type="button" aria-label="Toggle dark mode" title="Midnight focus mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+<a class="control primary pdf-link" id="top-pdf" href="#" download hidden>Download PDF</a>
+</div></div></header>
+<main id="main">
+<section class="view home" id="home" data-view="home">
+<header class="hero">
+<div class="masthead"><div class="badges"><span class="pill">SEMESTER 5 · SIX SUBJECTS</span> <span class="pill verified">2024 SYLLABUS · UNITS 3–5</span></div><span class="edition">RAMAIAH INSTITUTE OF TECHNOLOGY</span></div>
+<div class="hero-grid"><div>
+<h1>CIE II <em>Study OS</em></h1>
+<p class="lede">Open one subject. See exactly what gets asked, understand it with step-through animations, then copy the full-marks answer. That’s the whole loop.</p>
+</div>
+<aside class="assurance calm"><h2>You are not behind. Start with one subject.</h2><p><strong>@@TOPIC-COUNT@@ topics</strong> across 18 syllabus units — each with real past-paper questions, a from-zero explanation and an answer template. Tick <em>“I can write this cold”</em> as you go; the rings fill up. Aim for <strong>27/30</strong> on a mock.</p></aside>
+</div>
+<ol class="loop" aria-label="How each topic works"><li><span>ACT 1</span><strong>Question Radar</strong><p>The 2–4 ways examiners test it + real paper wordings.</p></li><li><span>ACT 2</span><strong>Zero-to-Hero</strong><p>A plain-language vibe, an animated simulator and the traps.</p></li><li><span>ACT 3</span><strong>Master Answer</strong><p>Word-for-word, mark-tagged, with a 90-second sketch.</p></li></ol>
+</header>
+<section class="launchpad" aria-label="Subjects"><h2>Pick your subject</h2><div class="card-grid">@@CARDS@@</div></section>
+<section class="intel">@@INTEL@@</section>
+<footer class="source-foot">Everything — fonts, KaTeX math, diagrams and code — is bundled in this one file and works offline. Progress is saved in this browser only.</footer>
+</section>
+@@SUBJECTS@@
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>window.PDF_FILES=@@PDFMAP@@;</script>
+<script>@@JS@@</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+UNIT|AL58|3|Data collection, sampling and hypothesis tests|Select a defensible sampling plan and match each research question to a test statistic.
+T|Primary and secondary data collection|data
+I|You can collect answers specifically for today’s question or reuse records that someone already collected.
+B|Define sources|Primary data are collected first-hand for the current purpose. Methods include observation, interview, questionnaires, schedules filled by an enumerator and experiments. Secondary data are existing internal or external records, reports, censuses or archives.
+B|Compare observation and interviewing|Observation records visible behavior as it occurs, but may miss motivations and may be affected by observer bias. Interviewing collects explanations and permits probing, but costs time and can introduce recall, interviewer or social-desirability bias.
+B|Choose and verify|Align the method with the objective, cost, time, access and data reliability. Pilot instruments, use consistent questions/protocols and evaluate secondary data for authority, date, definitions, coverage and bias.
+V|Method|Best evidence|Weakness
+R|Structured observation|Actual queue length and waiting behavior|Cannot directly ask why someone left
+R|Semi-structured interview|Reasons, context and follow-ups|Answers can be affected by recall
+R|Secondary log|Existing time-stamped records at scale|Check missing records and metric definitions
+M|Primary means collected for this study. Secondary means reused.
+X|To study cafeteria queues, count entries and exits during preselected intervals, interview a small subset for reasons and compare with the transaction log. Randomize observation slots across days so a single unusual lunch period does not dominate.
+T|Sampling design, measurement and scaling|sampling
+I|To learn about a class, ask a smaller group chosen in a way that preserves what matters about the whole class.
+B|Name the steps|Define the target population, sampling unit, frame and parameters. Choose the selection method and sample size under precision, cost and time constraints, plan nonresponse handling, then draw and document the sample. Good designs are feasible, representative and precise with bias controlled.
+B|Compare sample types|Probability selection has known nonzero inclusion probabilities for covered elements. Simple random uses a random draw, systematic uses random start and every k-th entry, stratified samples each subgroup, cluster samples intact groups, and multistage samples at several levels. Non-probability includes convenience, purposive, quota and snowball.
+B|Explain measurement|Nominal means categories, ordinal adds order, interval adds equal differences, ratio adds a meaningful zero. Scaling assigns a score or ordered response, for example a five-point Likert item. Check validity (measures the intended concept) and reliability (consistent measurement).
+V|Level|Example|Interpretation
+R|Nominal|Department|Counts and mode
+R|Ordinal|Single satisfaction item|Order and median
+R|Interval|Celsius|Meaningful differences
+R|Ratio|Wait in minutes|Meaningful differences and ratios
+D|Population>Frame and units>Method + size>Select and assess|Include a note on coverage and nonresponse.
+M|Strata sample from every group. Clusters select groups first.
+X|Survey 100 of 1,000 students, with year sizes 400/300/200/100. Proportionate stratification assigns 40/30/20/10 respondents. In a systematic design k=1,000/100=10 and a random start of 7 gives 7,17,27 and so on. A periodic list pattern can bias systematic selection.
+T|Hypothesis testing and tests of means, proportions and variance|hypothesis
+I|Begin with a default explanation and ask whether the observed sample would be unusually extreme if that explanation were true.
+B|Set the logic|State H₀, a claim containing equality, and H₁, the difference or direction of interest. Choose significance α and the tail before seeing the result. Type I error rejects true H₀, probability α under test conditions. Type II fails to reject false H₀, probability β for a specific alternative. Power=1−β.
+B|Select statistic and assumptions|Use a one-sample z statistic for a mean with known population SD and suitable normal approximation, or t with estimated SD under appropriate conditions. For paired data, do t on differences. Use Welch's t for independent means without equal variance assumption. For a one-proportion z test use p₀ in its SE and check enough expected successes/failures. For one normal-population variance use χ², and for a ratio of two independent normal variances use F.
+B|Write the decision|Check independence and distribution requirements, compute statistic and degrees of freedom if applicable, then compare to a critical value or use p≤α. Conclude in problem language. Failing to reject leaves the null plausible under the test.
+V|Question|Test statistic|Reference
+R|One mean, σ known|z = (x̄−μ₀)/(σ/√n)|Standard normal
+R|One mean, σ unknown|t = (x̄−μ₀)/(s/√n)|t with n−1 df
+R|One proportion|z = (p̂−p₀)/√[p₀(1−p₀)/n]|Standard normal
+R|Two independent proportions, equal null|z = (p̂₁−p̂₂)/√[p̂pool(1−p̂pool)(1/n₁+1/n₂)]|Standard normal
+R|One variance from normal sample|χ² = (n−1)s²/σ₀²|χ² with n−1 df
+R|Two independent normal variances|F = s₁²/s₂²|F with n₁−1, n₂−1 df
+F|t=\frac{\bar x-\mu_0}{s/\sqrt n},\qquad z=\frac{\hat p-p_0}{\sqrt{p_0(1-p_0)/n}},\qquad \chi^2=\frac{(n-1)s^2}{\sigma_0^2}|Mean t = (mean − null mean)/(s/√n). Proportion z uses null p in its SE. Variance χ² = (n−1)s²/null variance.
+M|Tail first. Statistic next. Decision in context. A p-value assumes H₀ for the calculation.
+X|Mean: n=16, x̄=52, s=4, H₀:μ=50, H₁:μ≠50. SE=4/4=1, t=2 with df=15. At 5%, critical magnitude ≈2.131. Fail to reject. A paired problem instead calculates one difference per pair and uses the same one-sample t formula on differences.
+X|Two independent means: x̄₁=52, x̄₂=50, s₁=4, s₂=3, n₁=n₂=16. Welch SE=√(16/16+9/16)=1.25. t=1.6, Welch df≈27.8 from (a+b)²/[a²/(n₁−1)+b²/(n₂−1)] with a=1 and b=.5625. Since 1.6 is below the two-sided 5% critical magnitude ≈2.05, fail to reject equal means.
+X|Proportion: 62/100 passes vs p₀=.50, H₁:p≠.50. SE=√(.5×.5/100)=.05, z=.12/.05=2.4. Both expected counts are 50. Since 2.4>1.96, reject at 5%. Two sample proportions 30/50 and 20/50 give pooled .50, SE=.10 and z=2.0, also rejecting equality at 5% two-sided.
+X|Variance: n=11, s²=9 vs σ₀²=4, H₁:σ²>4. χ²=10×9/4=22.5, df=10, upper 5% critical ≈18.307. Reject. Two normal independent samples with n₁=n₂=11 and s₁²=16, s₂²=4 give F=4 and (10,10) df. At 5% upper-tail critical ≈2.98, reject equal variance in the stated upper direction.
+T|Chi-square goodness of fit and association|chisq
+I|Compare actual counts with the counts you would expect under a fair model or under independent categories.
+B|Name the test|Goodness of fit compares observed category counts with predicted counts. Independence tests whether two categorical variables are associated using a contingency table.
+B|Compute expected counts|For goodness of fit use n×pᵢ. In a contingency cell use row total × column total / overall total. Add (O−E)²/E over all cells. With no estimated parameters goodness-of-fit df=k−1. Subtract parameters estimated from the sample where applicable. Independence df=(r−1)(c−1).
+B|Interpret the statistic|Use an upper-tail reference. Check independent observations and adequate expected counts. For sparse tables, consider exact methods or justified category grouping. A significant association alone cannot establish causation.
+F|\chi^2=\sum\frac{(O-E)^2}{E},\qquad E_{ij}=\frac{R_iC_j}{N}|χ² = sum of (observed − expected)² / expected. Cell expected = row total × column total / grand total.
+M|Compute expected from H₀. Large χ² means larger discrepancy.
+X|Independence: [30 yes,20 no] and [20 yes,30 no] produce expected 25 in each cell. χ²=4×25/25=4, df=1. Since 4>3.841, reject at 5%. For equal preference over three categories, O=[40,35,25] and E=[33⅓,33⅓,33⅓] give χ²=3.5, df=2. Since 3.5<5.991, fail to reject.
+T|One-way ANOVA and ANCOVA|anova
+I|First ask whether group averages are farther apart than ordinary within-group variation. Then ask how groups compare after adjusting for a background variable.
+B|Explain ANOVA|H₀ says all population means are equal. Between-group SS uses group means against the grand mean, weighted by group size. Within-group SS sums squared deviations around each group mean. Divide each by its df and take F=MSbetween/MSwithin.
+B|State assumptions and result|Use independent observations, approximately normal group errors and similar variances for classical one-way ANOVA. Rejecting H₀ shows that at least one mean differs. Use suitable planned contrasts or post-hoc comparisons to identify differences.
+B|Explain ANCOVA|ANCOVA is analysis of covariance. It models a continuous outcome using group plus covariate and compares adjusted group means. In the common parallel-slopes setup, check linearity and similar slopes and use a covariate measured before treatment where feasible. Group-by-covariate interaction calls for context-specific effects.
+F|F=\frac{SS_B/(k-1)}{SS_W/(N-k)},\qquad \hat Y=\mathrm{group\ intercept}+bX|F = [SS between/(k−1)] / [SS within/(N−k)]. ANCOVA predicts a group intercept plus a covariate term.
+M|ANOVA partitions variability. ANCOVA estimates the group difference at a common covariate.
+X|Groups [2,4], [5,7], [8,10] have means 3,6,9 and grand mean 6. SSbetween=2(9+0+9)=36 and SSwithin=6. df=2 and 3, so MS=18 and 2, and F=9. At 5%, F(2,3)≈9.55, so fail to reject.
+X|ANCOVA illustration: mean scores for A and B are 76 and 70 and baseline means are 60 and 50. Given common slope .4, adjust both to baseline 55: A=76+.4(55−60)=74, B=70+.4(55−50)=72. Adjusted difference is 2. A significance decision still requires the fitted model’s uncertainty.
+UNIT|AL58|4|Intellectual property, treaties and patents|Identify the right protection for an asset, draw the application process and explain the Basmati case precisely.
+T|Forms of IPR, role in R&D, TRIPS and PCT|ipr
+I|One product may contain an invention, artwork, a brand name and a secret recipe. Each is protected for a different reason.
+B|Name forms with examples|Patent protects eligible technical inventions. Copyright protects original expression. Trademark identifies commercial source. Industrial design protects visual appearance. GI links a good’s reputation, quality or feature to its origin. Trade secrets depend on maintaining confidentiality. Plant varieties and chip layouts have their own regimes.
+B|Explain R&D use and TRIPS|Identify owners and contributors, search earlier rights, manage filing and publication order, and license or assign rights as appropriate. WTO TRIPS sets minimum standards, national treatment, most-favoured-nation treatment subject to exceptions, and enforcement obligations.
+B|Explain PCT sequence|One international patent application, search and written opinion, publication, optional preliminary examination and national/regional phases. Designated offices apply local law and decide on grants. This simplifies multi-country filing and defers some national decisions/costs.
+D|International filing>Search and opinion>Publication>National phase|Add the optional preliminary examination before national entry.
+M|TRIPS sets standards. PCT coordinates filing. National or regional authorities grant.
+X|A team invents a low-cost sensor with an original manual and distinctive logo. Review patent eligibility before public disclosure, preserve confidential manufacturing data, license the text as planned and protect the brand with trademark strategy. Use PCT to coordinate chosen markets if warranted.
+T|Patent history, principles, applications, exclusions and rights|patents
+I|A patent exchanges public disclosure of a defined invention for a time-limited ability to exclude certain uses in the granting territory.
+B|State patent tests and history|Novelty means prior art does not disclose the claimed invention. Inventive step concerns non-obviousness under the statutory test. Industrial applicability concerns making or using in industry. Indian milestones include 1856 legislation, the 1911 Act, the 1970 Act and 1999/2002/2005 amendments. Global landmarks include Paris 1883, PCT 1970 and TRIPS 1995.
+B|Name filing routes and exclusions|Ordinary, convention, PCT international/national phase, divisional and patent of addition. A provisional or complete specification is a document choice. Under Indian §§3–4 examples include discoveries, abstract theories, agriculture methods, specified treatment methods, algorithms or computer programs per se, traditional knowledge and covered atomic energy inventions.
+B|Explain rights|Subject to the Act, §48 product rights can exclude unauthorized making, using, offering for sale, selling and importing for those purposes. Process rights cover use of the patented process and certain acts involving its directly obtained product. Describe assignment, licensing and applicable limits.
+V|Route|Purpose
+R|Ordinary|Direct application without foreign priority
+R|Convention|Claim priority of a qualifying earlier foreign filing
+R|PCT national phase|Pursue an international application before an Indian office
+R|Divisional|Separate claimed subject matter where statutory conditions apply
+R|Patent of addition|Protect a qualifying improvement or modification
+M|Test novelty, inventive step and industrial applicability, then check statutory exclusions.
+X|Discovering a natural mineral is an example of mere discovery. A claimed instrument that measures a mineral property may be assessed independently against prior art and patentability tests. Reverse-engineer the answer from the claim, territory and conduct alleged.
+T|Indian patent application and the Basmati case|patentprocess
+I|Think of a patent as a defined claim going through formal checks. The language that survives is what matters.
+B|File and publish|Assess prior art and patentability. File with application Form 1 and specification Form 2, with applicable drawings/documents. A complete specification must follow a provisional filing within 12 months. Ordinary publication is generally around 18 months from filing/priority. Early publication can be requested.
+B|Examine and grant|Request examination (Form 18 or eligible 18A), receive and answer the First Examination Report, amend or attend a hearing when required, and deal with any opposition as applicable. Grant and publication follow if requirements are met. Renewal maintains the usual 20-year term from the applicable filing date.
+B|Basmati case|US 5,663,484 was granted to RiceTec in 1997. India challenged broad claims with prior art on traditional rice lines and characteristics. The 2002 re-examination certificate confirmed claims 8, 9 and 11 and allowed 12 and 13 as amended, cancelling the other original claims. Geographical reputation of Basmati and patent claims over technical subject matter raise different questions.
+D|Prior art>File specification>Publish>Examine and respond>Grant and renew|If asked about the Basmati case, draw grant, challenge, re-examination and narrowed claims.
+M|Publication discloses. Examination reviews. Grant confers enforceable patent rights subject to law.
+X|For an improved water valve, list the technical difference from earlier valves, file the specification, request examination, answer cited prior art with claim-specific reasoning and keep the renewal schedule. For Basmati, write facts, issue, prior art, narrowed outcome and the GI distinction.
+UNIT|AL58|5|Design, trademark and copyright|Choose the correct right, show how it is registered and write a clear infringement analysis with remedies.
+T|Industrial design and registration|design
+I|The shape of a bottle can be distinctive even when the mechanism of the cap is ordinary.
+B|Define design|Design concerns eye-judged shape, configuration, pattern, ornament or composition of lines/colours applied to an article by an industrial process. Focus on appearance rather than construction or mechanical function.
+B|State requirements|It must be new or original, sufficiently distinguishable, unpublished before the relevant date, and compliant with statutory restrictions. Identify the article and visual features claimed.
+B|Trace registration|Search, select the class/article and prepare representations and novelty statement where required. File the application, answer examination objections and obtain registration/publication if accepted. Standard design protection is ten years, extendable by five under the Indian statute.
+D|Choose article and class>File representations>Examination>Register and publish|Draw several views of the article as a separate illustration if asked.
+M|Design protects how it looks. A mechanical principle calls for a separate analysis.
+X|A visually novel bottle ridge pattern could be a design candidate if unpublished and otherwise eligible. The working principle of its pressure valve requires a separate technical patent analysis. Its product name is considered under trademark law.
+T|Trademark essentials, registration, rights and infringement|trademark
+I|When buyers see a brand mark, they should know whose goods or services they are choosing.
+B|Define and register|A trademark distinguishes goods or services. Choose a distinctive sign and relevant class, search earlier marks, apply, answer examination objections, await journal publication and opposition resolution, then register. Valid registrations can be renewed in ten-year periods.
+B|Explain rights and tests|Valid registration gives exclusive use in relation to registered goods/services subject to law and supports an infringement action. Analyze use in trade, similarity, goods/services and confusion or applicable protection for reputed marks. Passing off can protect goodwill through misrepresentation and damage even with an unregistered mark.
+B|Explain remedies and example|Civil reliefs can include injunction, damages or account of profits and delivery-up. Criminal provisions apply to qualifying counterfeiting offences. For a deceptively similar label on competing tea, compare sound, appearance, goods and likely buyer confusion, then discuss a suitable remedy.
+D|Distinctive mark>Search and apply>Examine>Publish and oppose>Register / renew|Use the journal publication box to show where opposition can occur.
+M|Trademark identifies source. Passing off uses goodwill, misrepresentation and damage.
+X|In the classic Cadila Healthcare v Cadila Pharmaceuticals example, the Supreme Court assessed deceptive similarity for medicinal products. Say why a mistake can have serious consequences and apply factors such as nature of marks, resemblance, goods, purchasers and manner of purchase.
+T|Copyright characteristics, registration and remedies|copyright
+I|Two students can independently explain the same idea. Copyright protects their original wording, diagrams or code as expression.
+B|Define characteristics and rights|Copyright can subsist automatically in qualifying original works. It protects expression in literary, dramatic, musical and artistic works, films and sound recordings under their categories. Economic rights may include copying, issuing copies, communication, adaptation or translation. Moral rights protect authorship and integrity under applicable conditions.
+B|Explain registration and infringement|Optional registration can provide evidence. Apply for the work, give required notices and allow the objection period, then await examination and entry. Direct infringement can include unauthorized exercise of an exclusive right. Sale, distribution or import of infringing copies can also trigger statutory rules. Check fair dealing and specific exceptions.
+B|Explain remedies|Civil relief can include injunction, damages or account of profits and delivery-up of infringing copies. Certain knowing infringements can attract criminal remedies. State who owns the rights, which protected expression was copied and what conduct supports the relief.
+V|Issue|Trademark|Copyright
+R|Protects|Source-identifying sign|Qualifying original expression
+R|Typical case|Confusing brand use in trade|Unauthorized copying of protected expression
+R|Registration|Supports statutory infringement suit|Optional evidence of particulars
+M|Identify the work, the right, the act, the exception and the remedy.
+X|R.G. Anand v Deluxe Films illustrates the idea–expression distinction and substantial copying analysis. In an engineering example, publishing a classmate’s original figures and paragraphs without permission implicates reproduction and communication. Sharing the underlying research idea in independently written text calls for a different analysis.
+

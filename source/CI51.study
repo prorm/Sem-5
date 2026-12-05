@@ -1,0 +1,150 @@
+UNIT|CI51|3|Spark Core and distributed execution|You can trace one Spark job from submission to result and explain what makes it fast or expensive.
+T|Spark ecosystem and runtime|cluster
+I|Think of a librarian assigning shelves to assistants. The librarian plans the search, while each assistant scans only their own shelves.
+B|Define Spark|Apache Spark is a distributed processing engine. Spark Core supports scheduling and RDDs. Spark SQL works with structured data, streaming handles arriving events, MLlib supplies ML tools and GraphX supplies graph analytics.
+B|Label the roles|The driver runs your main program and schedules work. The cluster manager allocates resources. Executors run partition tasks and may cache data. A local run uses threads on one machine and is useful for learning.
+B|Trace submission|Package the app, pass the application and master to spark-submit, and let the driver request executors. An action generates a job. The scheduler divides the job at shuffle boundaries into stages, then sends one task per partition per stage.
+D|Submit app>Driver plans>Executors run>Result|Draw a separate cluster manager beside the driver and connect it to the executor pool for resource allocation.
+G|Submit app;Driver;Cluster manager;Executor pool;Result|0>1,1>2,2>3,1>3,3>4
+M|Driver decides, manager allocates, executors calculate.
+X|A four-partition filter performs four tasks in a stage. Follow it with a key-based aggregation and a shuffle moves records between stages. Relative to a disk-heavy MapReduce chain, cache reuse and pipelining can reduce repeated I/O. Shuffle and disk spill still occur.
+C|Terminal · Spark submit|shell
+spark-submit --master local[2] app.py
+spark-submit --master spark://spark-master:7077 app.py
+ENDCODE
+W|The first command gives a local app two worker threads.|The second uses the standalone cluster master and available workers.|On a real cluster, install dependencies and make input available to every executor.
+T|RDD lineage, laziness and persistence|rdd
+I|An RDD keeps a recipe for producing its partitions. When one partition goes missing, Spark can remake the missing portion from its recipe.
+B|Define the RDD|A Resilient Distributed Dataset is an immutable, partitioned collection. Transformations such as map, filter and flatMap yield new RDDs and record dependencies. Actions such as count, take, reduce and collect trigger computation.
+B|Read the DAG|Narrow dependencies such as map and filter stay within parent partitions and can be pipelined. Wide dependencies such as groupByKey or repartition can require a shuffle. Label the shuffle stage boundary.
+B|Keep reusable data|cache() is the default persistence shortcut. persist(level) lets you choose a storage level including memory-and-disk. The first action materializes needed partitions. On loss, Spark recomputes from lineage. unpersist() frees blocks. Checkpointing can cut long lineage.
+D|Read partitions>Map + filter>Shuffle keys>Reduce totals|Draw map and filter inside one stage, with a vertical boundary before the shuffle.
+M|A transformation writes the plan. An action runs it. A cache pays off on reuse.
+X|Input partitions [1,2] and [3,4]. Double each value and keep values over 4. The partitions become [] and [6,8]. count() returns 2. If a second action sums the values, persisted results can be reused. Use take() for a preview to avoid overwhelming the driver with collect().
+X|Compare storage levels: MEMORY_ONLY keeps partitions in memory and recalculates uncached partitions. MEMORY_AND_DISK can keep overflow on disk. DISK_ONLY minimizes memory use and costs disk reads. Serialized options change size/CPU trade-offs where the API supports them; replication improves availability at extra storage cost. SparkContext.parallelize creates an RDD from a local collection; textFile makes one from partitionable input.
+T|Pair RDDs, partitioners and shared variables|pair
+I|A pair RDD is a pile of labelled slips. Bring equal labels together when you need their totals.
+B|Explain key operations|mapValues changes values while preserving keys and an existing partitioner. reduceByKey combines values with an associative and commutative operator and supports local combining. groupByKey sends individual values, while join aligns matching keys and can multiply values for duplicate keys.
+B|Explain placement|A partitioner assigns keys to partitions. Hash partitioning spreads keys by hash, while range partitioning keeps ranges together. Co-partitioned inputs can avoid some shuffle work. Skew sends disproportionate traffic to a few tasks.
+B|Compare shared variables|Broadcast sends a read-only lookup efficiently to executors. An accumulator adds distributed counters, with the result read at the driver. Use it for diagnostics and keep exact business totals in the data processing flow.
+V|Need|Choose|Reason
+R|Sum amounts by store|reduceByKey|Partial sums reduce shuffle traffic
+R|Keep every review by store|groupByKey|Individual review values are required
+R|Lookup a small country map|Broadcast|Workers reuse a read-only value
+X|Other pair operations: keys/values extract one side, filter keeps selected pairs and sortByKey orders by key. countByKey returns counts at the driver; collectAsMap materializes a driver-side map and is appropriate only for small data with unique keys. For [("a",2),("a",3),("b",7)], countByKey gives {a:2,b:1}; lookup("a") returns 2 and 3.
+M|Broadcast travels out. Accumulated counts come back.
+C|spark_pairs.py · PySpark|python
+from pyspark.sql import SparkSession
+spark = SparkSession.builder.appName("PairTotals").getOrCreate()
+sc = spark.sparkContext
+labels = sc.broadcast({"a": "Arts", "b": "Books"})
+pairs = sc.parallelize([("a", 2), ("b", 7), ("a", 3)], 2)
+totals = pairs.reduceByKey(lambda a, b: a + b)
+print(sorted(totals.map(lambda kv: (labels.value[kv[0]], kv[1])).collect()))
+spark.stop()
+ENDCODE
+W|The source holds two partitions of (key, value) pairs.|reduceByKey sums per key and the broadcast formats the result.|At this tiny scale collect is safe and prints [('Arts', 5), ('Books', 7)].
+UNIT|CI51|4|Spark SQL and streaming|Turn records into typed tables, then trace what happens as new records keep arriving.
+T|Rows, DataFrames, SQL, Parquet and Hive|sql
+I|A DataFrame is a spreadsheet shared across machines, with named columns and data types.
+B|Name the objects|A Row represents a record. A DataFrame is a distributed table with a schema. In Scala a DataFrame is Dataset[Row] and a typed Dataset uses an encoder. SparkSession is the entry point. A temporary view names a DataFrame for SQL in that session.
+B|Trace execution|Read structured input, select, filter, join or aggregate, and call an action such as show. SQL and DataFrame expressions go through Spark SQL's optimizer. Catalyst analyzes and optimizes a logical plan and selects a physical plan.
+B|Compare storage and catalogue|Parquet is columnar with schema and compression. Reading only selected columns and pushing eligible predicates to the reader reduces I/O. Hive support adds compatible catalog/metastore integration and managed or external table access.
+D|Files or Hive>DataFrame/view>Query plan>Distributed result|Label the schema early. Name the action at the end.
+X|Create DataFrames from structured files, original rows plus a schema, JDBC tables or an RDD of structured rows. To use a persistent Hive-backed table, create a Hive-enabled SparkSession, choose a database and use a compatible CREATE TABLE or saveAsTable plus spark.table to read it. Avoid confusing a temporary view with stored data.
+M|DataFrame is the data and schema. A view is one name you can query.
+C|spark_sql.py · PySpark|python
+from pyspark.sql import SparkSession
+spark = (SparkSession.builder.appName("Sales")
+         .enableHiveSupport().getOrCreate())
+sales = spark.createDataFrame([("a", 120), ("a", 80), ("b", 30)],
+                              ["shop", "amount"])
+sales.write.mode("overwrite").parquet("demo_sales.parquet")
+spark.read.parquet("demo_sales.parquet").createOrReplaceTempView("sales")
+spark.sql("""
+  SELECT shop, SUM(amount) AS total
+  FROM sales GROUP BY shop ORDER BY shop
+""").show()
+spark.stop()
+ENDCODE
+W|Three records become a typed DataFrame and are written in Parquet.|A temporary view makes the reloaded data available to SQL.|The aggregation returns a=200 and b=30. Hive enablement is only needed for Hive integration.
+T|DStreams, micro-batches and recovery|dstream
+I|Imagine a camera capturing a continuous stream in five-second clips. Each clip becomes a small dataset to process.
+B|Define streaming architecture|Classic Spark Streaming turns live input into batches. Each batch is an RDD and the sequence is a DStream. A streaming context defines the interval and coordinates jobs.
+B|Trace processing|A source or receiver supplies records. The engine forms batch RDDs and executes transformations such as map or reduceByKey, then runs an output operation. Windows group several batches and slide at a named interval.
+B|Explain durability|Persistence keeps reused RDDs fast. Lineage rebuilds lost partitions when their inputs are recoverable. Use durable checkpointing for metadata/state on supported stateful operations. Replay depends on the source or a configured write-ahead log where applicable.
+D|Live records>Batch RDDs>DStream ops>Output|Label the batch interval under the second box and draw a durable checkpoint beside stateful processing.
+M|Batch interval decides when work starts. Window width decides how much history is included.
+X|With 5-second batches holding [2,4,1] error events and a 10-second window that slides every 5 seconds, the first two full windows contain 2+4=6 and 4+1=5 errors. A cache avoids repeated computation. A durable checkpoint helps recover saved state after restart.
+T|Structured Streaming modes, sinks and checkpoints|structured
+I|Treat incoming events as rows being appended to an endless table. Each trigger updates the answer table.
+B|Define the plan|Use readStream to describe a source and DataFrame operations to define the result. writeStream chooses a sink, trigger and output mode. Default execution commonly uses micro-batches.
+B|Compare output modes|Append publishes new final result rows. Update publishes rows changed in that trigger. Complete publishes the entire result table on each trigger. A windowed append aggregation can finalize windows using a watermark. Supported modes depend on query and sink.
+B|Explain recovery|Give each query its own durable checkpoint location for source progress, commit logs and supported operator state. Restart with a compatible plan and the same path. End-to-end delivery guarantees depend on source replay and sink commit semantics.
+V|Mode|Writes|Example
+R|Append|New final rows|Map-only event data to Parquet
+R|Update|Changed rows|Changed counts to a compatible sink
+R|Complete|All result rows|Small aggregate to console during development
+D|Source offsets>Result table>Output mode>Sink|Give the processing node a durable offset and state checkpoint.
+M|Output mode chooses rows. Sink chooses destination. Checkpoint records the restart point.
+C|structured_stream.py · PySpark|python
+from pyspark.sql import SparkSession
+spark = SparkSession.builder.appName("LiveDemo").getOrCreate()
+events = (spark.readStream.format("rate")
+          .option("rowsPerSecond", 2).load())
+counts = events.selectExpr("value % 2 AS bucket").groupBy("bucket").count()
+query = (counts.writeStream.format("console").outputMode("complete")
+         .option("checkpointLocation", "./demo_counts_checkpoint").start())
+query.awaitTermination(12)
+query.stop()
+spark.stop()
+ENDCODE
+W|The built-in rate source creates sample events, split by parity.|The aggregation maintains counts and complete mode prints both buckets.|Console is a debug sink. Reuse the checkpoint only for a compatible query.
+X|A file sink can append finalized records. Kafka can send records to a topic but duplicate handling depends on delivery semantics. foreachBatch gives a batch id and lets you write to a custom system. Dedupe using the batch id in a compatible transactional or idempotent sink when the requirements demand it.
+UNIT|CI51|5|Spark MLlib, feature engineering and tuning|Build an ML pipeline, name the columns at every stage and choose an evaluator that fits the problem.
+T|Pipeline API and document prediction|pipeline
+I|An ML pipeline is an assembly line. Fit calibrates the stations using training examples. Transform sends new examples through the calibrated line.
+B|Define stages|The DataFrame-based Spark ML API uses Transformer.transform to map one DataFrame to another. Estimator.fit learns a model from data. A fitted model is a Transformer. A Pipeline is an Estimator and its fitted PipelineModel is a Transformer.
+B|Trace the pipeline|A Tokenizer maps text to words. HashingTF maps words to a sparse feature vector. LogisticRegression fits on features plus numeric label. PipelineModel transforms test text and produces prediction and probability.
+B|Explain why it matters|Reusing the same fitted pipeline avoids conflicting feature logic across training and serving. Split training/test before fitting any learned stage. Name each input/output column and show the result table.
+D|Text>Tokens>Feature vector>Fitted classifier>Prediction|Draw labels entering classifier fit only. Test documents use the fitted pipeline.
+X|Library architecture: the RDD-oriented spark.mllib API is in maintenance mode; the DataFrame API is spark.ml. Algorithms run distributed over Spark’s partitions. Feature stages, evaluators and tuning use a shared pipeline interface, with model persistence for supported stages.
+M|Estimator fits. Transformer transforms. A fitted pipeline freezes the training recipe.
+C|spark-shell · Scala text pipeline|scala
+import spark.implicits._
+import org.apache.spark.ml.Pipeline
+import org.apache.spark.ml.classification.LogisticRegression
+import org.apache.spark.ml.feature.{HashingTF, Tokenizer}
+
+val train = Seq(("late parcel", 1.0), ("missing parcel", 1.0),
+                ("arrived early", 0.0), ("delivery arrived", 0.0))
+  .toDF("text", "label")
+val words = new Tokenizer().setInputCol("text").setOutputCol("words")
+val tf = new HashingTF().setInputCol("words").setOutputCol("features")
+val lr = new LogisticRegression().setMaxIter(10)
+val model = new Pipeline().setStages(Array(words, tf, lr)).fit(train)
+val test = Seq(Tuple1("late delivery")).toDF("text")
+model.transform(test).select("text", "probability", "prediction").show(false)
+ENDCODE
+W|The training table has text and two numeric classes.|Tokenizer and HashingTF build vectors for logistic regression.|At prediction time text is enough. Four rows illustrate syntax and output shape.
+T|Extraction, transformation and selection|features
+I|The model needs measurable properties. First create them, then adjust their representation, then retain the ones worth keeping.
+B|Explain extraction|TF-IDF weights terms by occurrence and inverse document frequency. CountVectorizer learns a vocabulary. Word2Vec learns word vectors and aggregates them for a document. FeatureHasher can map input into a fixed-size vector.
+B|Explain transformation|StringIndexer converts categories into indices. OneHotEncoder represents category membership. VectorAssembler concatenates fields, StandardScaler rescales columns and PCA projects vectors into fewer new components.
+B|Explain selection|A selector keeps existing informative dimensions, for example chi-square selection of categorical features for categorical labels. Fit learned transforms/selectors on training folds. Avoid leaking target or test information.
+V|Operation|Example|Output
+R|Extract|TF-IDF from reviews|Numeric term features
+R|Transform|One-hot encoding payment mode|Indicator vector
+R|Select|Keep top two document terms|Subset of existing features
+M|PCA creates new dimensions. A selector keeps old dimensions.
+X|Fit a two-word vocabulary [spark, exam] on training text. “spark spark exam” maps to [2,1] by count and “exam” to [0,1]. Assemble [review count, has delivery complaint] into one feature vector. Remove a redundant source-ID column before fitting.
+T|Classification, regression, clustering, ALS and model selection|models
+I|Start with the answer the model must produce. A class, a price, a group and a recommendation require different evidence of success.
+B|Select a family|Classification predicts labels, for example logistic regression or trees. Regression predicts a number, for example linear regression. K-means groups unlabeled rows using distances. ALS learns user/item factors from interaction data for collaborative filtering.
+B|Select metrics|Classification can use F1, PR-AUC or ROC-AUC depending on the goal. Regression uses MAE/RMSE. Clustering can use silhouette. ALS can use RMSE for known ratings, or ranking metrics such as precision@k for recommendations.
+B|Explain tuning|An estimator or whole pipeline, a ParamGridBuilder grid and an evaluator feed CrossValidator or TrainValidationSplit. Compare on held-out folds/validation, refit chosen settings on training data, and report untouched test performance. ALS new users/items need a cold-start policy.
+D|Training data>Fit each grid/fold>Choose best metric>Untouched test|Write fit and validation inside each fold. Leave test outside the selection loop.
+M|Parameters are learned. Hyperparameters are chosen. The test set gets one final turn.
+F|\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}|RMSE = √[sum of squared errors / n]
+X|A regression predictor errs by +2 and −4. Square and average to get (4+16)/2=10, then take the square root to get 3.16 units. Tune two regularization values using validation RMSE. For a store recommender instead, use user, item and rating, hold out interactions and plan a popularity fallback for new users.
+

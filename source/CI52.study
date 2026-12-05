@@ -1,0 +1,113 @@
+UNIT|CI52|3|Knowledge representation and logic|Translate English statements, prove a conclusion and explain how an agent decides which move is safe.
+T|Knowledge representation and the knowledge-based agent|kb
+I|An agent with a notebook writes down what it observes, checks what follows from its rules and then acts.
+B|Define the representation|A knowledge base (KB) stores sentences about the world. Syntax says what expressions are legal. Semantics says when they are true in a model, which is one possible interpretation of the world.
+B|Explain the cycle|TELL encodes and adds a percept. ASK queries the KB using inference. The agent selects an action, records what it did and repeats after the next percept.
+B|Judge the representation|A suitable representation can express relevant facts, derive consequences, support efficient reasoning and accept updates. KB entails α when α is true in every model of KB. A sound proof derives only entailed conclusions. A complete method can derive all entailed conclusions in its intended setting.
+D|Perceive>TELL KB>ASK + infer>Act|Draw the environment around the loop and point from the action to the next percept.
+M|TELL writes facts. ASK derives consequences.
+X|Rules: “If a parcel is fragile, cushion it.” TELL the fact Fragile(parcel7). ASK whether to cushion it. Modus ponens gives Cushion(parcel7). For a model with no fragile fact, the conclusion does not automatically follow.
+T|Wumpus World and safety inference|wumpus
+I|You explore a dark grid using clues from adjacent rooms. A quiet clue can be as useful as a loud one.
+B|Write PEAS|Performance rewards gold and safe exit and penalizes death, moves and shooting. Environment is a grid with pits, a Wumpus and gold. Actuators are forward, turns, grab, shoot and climb. Sensors detect stench, breeze, glitter, bump and scream.
+B|State the rules|A breeze holds iff an orthogonally adjacent square has a pit. Stench indicates an adjacent Wumpus subject to the stated world convention. Glitter marks gold in the current square. Confirm both no pit and no Wumpus to mark safe.
+B|Explain the agent's deductions|No breeze rules out every adjacent pit. A breeze gives a disjunction of pit locations. Combine with known safe squares to resolve a forced position. Apply the same style to stench. Keep unknown cells distinct from inferred safe cells.
+D|No breeze at 1,1>Clear 1,2 / 2,1>Breeze at 2,1>Use next clue|On paper, draw a coordinate grid. Mark each visited cell with B or ¬B and S or ¬S.
+M|Breeze means at least one adjacent pit. No breeze means zero.
+X|At (1,1), no breeze or stench clears adjacent (1,2) and (2,1) of both hazards. Breeze at (2,1) implies P₁₁ ∨ P₂₂ ∨ P₃₁. No breeze at (1,2) gives ¬P₂₂, and the start is pit-free, leaving P₃₁. This establishes a pit at (3,1) under the standard grid rules.
+T|Propositional logic, entailment and effective inference|pl
+I|A proposition is a switch that is either true or false. Reasoning asks whether any setting that satisfies the clues can defeat your conclusion.
+B|Write operators and rules|¬ negates, ∧ requires both, ∨ allows either, P → Q fails only when P is true and Q false, and ↔ requires equal truth values. From P and P → Q infer Q by modus ponens. From ¬Q and P → Q infer ¬P by modus tollens.
+B|Show exact reasoning|Truth-table entailment checks all satisfying KB rows, but grows exponentially with atom count. Convert to CNF by removing ↔ and →, moving negations inward and distributing ∨ over ∧. To refute ¬goal, resolve complementary literals until the empty clause □ appears.
+B|Name efficient approaches|DPLL searches assignments with unit propagation, pure-symbol simplification and backtracking. Horn forward chaining follows known facts to new facts. Backward chaining starts at a goal and seeks prerequisites. WalkSAT is a local satisfiability search without a general completeness guarantee.
+V|P|Q|P → Q
+R|T|T|T
+R|T|F|F
+R|F|T|T
+R|F|F|T
+M|Entailment means every KB model. Refutation means KB plus opposite goal has no model.
+X|KB = Rain, Rain → Wet. CNF clauses are Rain and ¬Rain ∨ Wet. To prove Wet, add ¬Wet. Resolve first two to get Wet, then resolve with ¬Wet to get □. From Wet alone, Rain may be false if a sprinkler caused the wet ground.
+T|First-order logic, unification and proofs|fol
+I|Propositional logic gives each fact a separate switch. First-order logic lets one rule talk about all objects of a kind.
+B|Name the grammar|Constants name objects, variables range over objects, functions return objects, predicates state relationships, ∀ means every and ∃ means at least one. Use implication to restrict a universal class and conjunction to assert a class in an existential example.
+B|Explain inference|Universal instantiation substitutes a term. Existential instantiation introduces a fresh witness as appropriate. Unification finds consistent substitutions, for example Eats(x,Rice) with Eats(Mita,y) gives {x/Mita,y/Rice}. Forward/backward chaining can use substitutions in rules.
+B|Show clausal resolution|Remove implications, move negations inward, rename variables apart, Skolemize existentials using a fresh constant or a function of preceding universals, drop implicit universals and distribute. Negate the conclusion, unify complementary literals, resolve and derive □ or give a countermodel when possible.
+M|∀ often reads “if”; ∃ often reads “and”. ∀x∃y can allow a new y for each x.
+X|“Every student takes a course” is ∀x(Student(x) → ∃y(Course(y) ∧ Takes(x,y))). A Skolem course f(x) depends on x. For a direct proof, use ∀x(Student(x) → Learns(x)) and Student(Ada). Add ¬Learns(Ada), resolve with ¬Student(x) ∨ Learns(x) using x=Ada, then resolve ¬Student(Ada) with Student(Ada) to get □.
+X|Countermodel drill: From Likes(John,Mary) and Likes(Mary,Biology), Likes(John,Biology) only follows under a linking rule. Make the first two atoms true and the third false. This interpretation satisfies the premises and defeats the claim.
+X|Food-clause trace: write Food(x) ← Eats(y,x), Likes(Mita,x) ← Food(x), and Eats(John,x) ← Eats(Mita,x). Facts are Food(Burger), Food(Mango), Eats(John,Pizza). Resolve Eats(John,Pizza) into the food rule to get Food(Pizza), and then into the liking rule to get Likes(Mita,Pizza). Food(Burger) gives Likes(Mita,Burger) directly through the liking rule. No fact says Mita eats a particular food or that John likes a food, so such answers cannot be derived from these clauses.
+UNIT|CI52|4|Agentic AI architectures and patterns|Design an agent with a bounded decision loop, a review step and a clear stopping condition.
+T|Structured reasoning, ReAct and visible action traces|react
+I|A useful assistant takes one measurable step, looks at what happened and chooses the next step from that evidence.
+B|Define the agent|An agent combines a goal, model, state or memory, allowed tools and a loop. A structured action contains a named operation and typed arguments. An observation records the result. A concise plan or rationale can make decisions auditable.
+B|Trace ReAct|Interleave selecting a next step, issuing an action and incorporating the observation. Use validated actions and maintain a task state. Stop when success criteria, budget or an escalation condition is reached.
+B|Explain reflection|After a draft or action, compare output to a rubric, record the fault and revise or stop. Distinguish independent evidence or checks from another unverified model opinion. Bound retries and handle tool errors.
+D|Goal and state>Choose action>Tool observation>Review or stop|Draw the review loop back to state while the goal remains unmet.
+M|Plan briefly, act once, observe, update.
+X|A library agent needs an exam textbook. It searches the course catalogue and observes two editions. It checks the syllabus date, picks the listed edition and returns the entry with a citation. If no edition matches, it flags the gap to the student instead of choosing silently.
+T|Tree of Thoughts and branch selection|tree
+I|When the first idea may be poor, sketch several options and work the most promising branch first.
+B|Define the search|A node is a partial solution with its state and evidence. Generate several candidate continuations. Evaluate feasibility or quality with a rubric and retain the best candidates or backtrack.
+B|Compare search settings|Breadth-first explores by depth. Depth-first can follow one branch and backtrack. Beam width limits live candidates at each depth. Branching increases compute and requires a reliable evaluator.
+B|Set boundaries|Constrain branching and depth, record why branches were pruned and stop at a verified solution or return the best available candidate with uncertainty.
+G|Task;Route A;Route B;Route C;Test route B|0>1,0>2,0>3,2>4
+M|Generate, score, prune, verify.
+X|For a revision schedule within 90 minutes, score candidate plans A, B and C at 2, 5 and 3 by syllabus coverage and time. Beam width 2 retains B/C. B violates the time cap after expansion, so validate and choose C. Write the rejected constraint and chosen reason.
+T|Human-in-the-loop approval|hitl
+I|Some decisions should pause at a gate so someone can inspect the evidence before an action takes effect.
+B|Place an approval gate|Define which actions require a human, what evidence the reviewer receives, who may approve and what to do on timeout.
+B|Trace each outcome|Persist proposed action and state. Approve executes the reviewed version once, revise returns changes for re-review, and reject ends or escalates. Recheck changed input and log the decision and outcome.
+B|Explain the trade-off|Review reduces consequences of unreliable or sensitive decisions and adds latency. Route low-risk work normally and use a named threshold for human review. Preserve an audit trail and recovery path.
+G|Propose;Human review;Approve and act;Revise and resubmit;Reject or escalate|0>1,1>2,1>3,1>4
+M|The human approves the exact proposal. A revised proposal gets a new decision.
+X|A research assistant drafts a summary for a class portal. The instructor verifies the citation list and approves only version 3. A publish action references that version. If a citation changes afterwards, the action returns to review.
+T|Supervisor, hierarchical team and swarm|multiagent
+I|One coordinator can assign work directly, or several leads can each manage a team. Peers can also hand a task to one another.
+B|Compare control|Supervisor topology routes tasks and collects results at a central agent. A hierarchy gives local supervisors their own workers and escalates cross-team questions. A swarm commonly hands work between peers under shared routing and stop rules.
+B|Design a research team|Lead splits the question, evidence workers find sources, a reviewer checks claims, and a writer integrates verified findings. State includes scope, evidence IDs, confidence, owner and remaining budget.
+B|Control failures|Specify handoff contracts and tool permissions, independent verification and stop criteria. A supervisor can bottleneck. A hierarchy can lose context across levels. Peer handoffs can oscillate. Use hop limits, deduplication and escalation.
+G|Research lead;Evidence lead;Review lead;Source worker;Verifier|0>1,0>2,1>3,2>4
+V|Pattern|Control|Draw
+R|Supervisor|Single router|One hub with workers
+R|Hierarchy|Delegated coordination|Lead, subleads, specialists
+R|Swarm|Peer handoffs|Peers sharing task state
+M|Hub, tree, peers.
+X|For a campus water-use report, one team calculates meter use while another verifies source and dates. The lead accepts only tables with unit, time interval and a known source. When sources disagree, a reviewer records both and requests a missing reading.
+UNIT|CI52|5|Bayesian networks and maximum likelihood|Calculate a posterior by hand and recover probabilities or Gaussian parameters from data.
+T|Uncertainty, Bayesian-network structure and semantics|bn
+I|An alarm is evidence for trouble even when it sometimes rings for another reason.
+B|Define the terms|A prior is belief before new evidence. A conditional probability is a probability given another event. A posterior incorporates evidence. A Bayesian network uses a directed acyclic graph whose nodes are variables and conditional probability tables or distributions specify dependence.
+B|Factor the joint|Multiply each node's probability given its parents. Roots use priors. Each node is conditionally independent of its non-descendants given its parents. In an ordinary chain or fork, conditioning on the middle node blocks that path. In a collider, observing the node or a descendant can open the path.
+B|Apply Bayes|Use likelihood times prior, divide by evidence. Sum hidden variables. Verify conditional tables normalize and avoid treating P(E|H) as P(H|E).
+G|Burglary;Earthquake;Alarm;John calls;Mary calls|0>2,1>2,2>3,2>4
+M|Joint multiplies local factors. Posterior normalizes competing explanations.
+F|P(H\mid E)=\frac{P(E\mid H)P(H)}{P(E)},\qquad P(\mathbf x)=\prod_i P(x_i\mid \mathrm{Pa}_i)|P(H | E) = P(E | H)P(H) / P(E). Joint = product of conditional factors.
+X|With B and E marginally independent roots, the joint is P(B)P(E)P(A|B,E)P(J|A)P(M|A). Observing Alarm can make B and E dependent. An earthquake is then an alternate explanation for the alarm.
+T|Enumeration and the Alarm calculation|enum
+I|List every scenario that could produce the call, then compare the total weight of burglary scenarios with the total weight of all call scenarios.
+B|Set up the tables|Let P(B)=.001, P(E)=.002. P(A|B,E), P(A|B,¬E), P(A|¬B,E), P(A|¬B,¬E) are .95, .94, .29, .001 respectively. P(J|A)=.90 and P(J|¬A)=.05. For both-call practice, P(M|A)=.70 and P(M|¬A)=.01.
+B|Write the exact sum|For each B value, multiply each compatible joint assignment and sum out E and A. With only J observed, sum M first and its factor contributes one. Treat each conditional probability's complement as 1 minus its given true value.
+B|Normalize|Compute the joint evidence weights for B and ¬B. Divide the B weight by their sum. Keep enough decimal places until the end.
+F|w_b=P(b)\sum_e P(e)\sum_a P(a\mid b,e)P(j\mid a),\quad P(b\mid j)=\frac{w_b}{w_b+w_{\neg b}}|For each burglary value, multiply its prior by the sum over earthquake and alarm. Normalize both weights.
+X|1. Marginalize Earthquake: P(A|B)=.002(.95)+.998(.94)=.94002. P(A|¬B)=.002(.29)+.998(.001)=.001578.
+X|2. Average over Alarm: P(J|B)=.90(.94002)+.05(.05998)=.849017. P(J|¬B)=.90(.001578)+.05(.998422)=.0513413.
+X|3. Multiply by priors: wB=.000849017, w¬B=.0512899587. Divide .000849017 by .0521389757 to get .016284, about 1.63%.
+X|Both calls: replace .90/.05 by .90×.70=.63 and .05×.01=.0005. Weights become .00059224259 and .001491857649. Normalize to about .28417. The two caller observations combine independently conditional on Alarm.
+M|Use the same evidence in both numerator and denominator. A likely call under burglary can coexist with a low posterior.
+T|Variable elimination and factor tables|ve
+I|When two branches share a calculation, do it once and keep a small table of the result.
+B|Set up factors|Start with CPT factors. Restrict observed variables to the evidence and retain the query variable. Choose hidden variables to eliminate.
+B|Multiply and sum|For each hidden variable, multiply only the factors containing it, align common columns and sum over its values. Return the resulting factor to the active collection. Factors that do not mention the variable wait.
+B|Finish and interpret|Multiply remaining factors and normalize across query values. Exact results agree with enumeration. Intermediate factor size depends strongly on elimination order and graph connectivity.
+D|Restrict evidence>Multiply matching factors>Sum hidden value>Normalize|Annotate one factor with its current scope, such as (B,A).
+M|Restrict, multiply, sum, normalize.
+X|Rain R has prior .2. Sprinkler S has P(S|R)=.1 and P(S|¬R)=.5. Wet W has probabilities .99, .8, .9, .01 for (R,S), (R,¬S), (¬R,S), (¬R,¬S). Observe W. Eliminate S from P(S|R)P(W|R,S): for R get .1(.99)+.9(.8)=.819 and for ¬R get .5(.9)+.5(.01)=.455. Multiply by .2 and .8 to obtain .1638 and .364. Normalize to P(R|W)=.31034.
+T|Maximum-likelihood learning|mle
+I|Choose the settings under which the data you actually observed would be most probable.
+B|Define likelihood|Treat data as fixed and parameters as variable. For independent samples, multiply probabilities or densities. The log turns products into sums and preserves the maximizing parameter.
+B|Derive discrete MLE|For n Bernoulli trials with s successes, log likelihood is s log p+(n−s) log(1−p). Differentiate and solve p=s/n for an interior maximum. At all successes or failures, the maximum is at the boundary. Estimate each CPT row from its parent-specific counts.
+B|Derive Gaussian MLE|For n independent normal samples, log L is −n/2 log(2πσ²) − Σ(xᵢ−μ)²/(2σ²). Set the derivative in μ to zero to get the mean. For v=σ², the derivative is −n/(2v)+S/(2v²). Setting it to zero gives v=S/n for positive sample variation.
+F|\hat p=\frac{s}{n},\quad \hat \mu=\bar x,\quad \hat \sigma^2=\frac{1}{n}\sum_i(x_i-\bar x)^2|p̂ = s/n. μ̂ = mean. σ̂² = sum of squared deviations / n.
+M|Condition your counts on the parent row. Gaussian variance MLE divides by n.
+X|A CPT row has 6 calls in 10 alarm cases, producing .6. With no observations for a parent configuration, likelihood does not identify that row. Smoothing needs an additional assumption. For observations [2,4,6], mean=4 and squared deviations are 4,0,4. Gaussian MLE variance=8/3.
+

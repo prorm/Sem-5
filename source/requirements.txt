@@ -1,0 +1,2 @@
+Pygments==2.20.0
+playwright>=1.48

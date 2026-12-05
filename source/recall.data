@@ -1,0 +1,67 @@
+DRILL|CI51|Concept|Which call starts a job: map, filter, cache or count?|count() is the action. map and filter are transformations, and cache marks the RDD for persistence when it is computed.|rdd
+DRILL|CI51|Trace|Reduce [(A,2),(B,5),(A,4)] by key using addition.|A=6 and B=5. reduceByKey can combine A’s contributions locally before shuffling by key.|pair
+DRILL|CI51|Troubleshoot|Why might an unbounded, unwindowed running count be unsuitable for append mode?|Its result rows can keep changing. Use a compatible update/complete query and sink, or define finalizable windows and a watermark if the intended output is append.|structured
+DRILL|CI51|Architecture|Where does a temporary SQL view live, and why might the underlying file be Parquet?|A normal temporary view is scoped to its SparkSession. Parquet is a schema-bearing columnar format that supports column pruning and predicate pushdown where possible.|sql
+DRILL|CI51|Edge case|Does Spark ML need labels on new documents for inference?|No. A fitted PipelineModel needs the input features or upstream raw columns used to create them. Actual labels are needed to evaluate supervised accuracy.|pipeline
+DRILL|CI52|Logic|Translate “Some student reads every book.”|∃x(Student(x) ∧ ∀y(Book(y) → Reads(x,y))). One witness student must satisfy every book requirement.|fol
+DRILL|CI52|MCQ|No breeze at a visited square implies (A) no adjacent pit, (B) no Wumpus anywhere, or (C) exactly one pit.|A, under standard Wumpus rules. No stench gives a different inference about adjacent Wumpus safety.|wumpus
+DRILL|CI52|Scenario|A human approved version 5 of a proposed report. It changes before publication. What should the agent do?|Hold publication and send the changed version back for review. The recorded approval applies to version 5.|hitl
+DRILL|CI52|Inference|Why can Burglary and Earthquake become dependent when you observe Alarm?|Alarm is their common effect, a collider. Evidence of one cause can change the inferred probability of the other when the effect is fixed.|bn
+DRILL|CI52|Calculation|Compute a Bernoulli MLE for 9 successes in 12 trials.|p̂=9/12=.75. For a CPT row the denominator is the count matching that row’s parent assignment.|mle
+DRILL|CI54|Metrics|TP=12, FP=3, FN=8. Compute precision and recall.|Precision=12/15=.8. Recall=12/20=.6. Precision’s denominator is predicted positives, recall’s is actual positives.|evaluation
+DRILL|CI54|Diagnosis|Input distribution changed, while the input-to-outcome relationship may be stable. Name the shift.|Data drift. Concept drift concerns the relationship between features and targets. Inspect fresh labels before reaching a performance conclusion.|mlops
+DRILL|CI54|Release|A candidate model has better offline F1 but exceeds p95 latency in canary. What takes priority?|The serving gate has failed. Hold or roll back, diagnose the latency regression and repeat checks after the fix.|cloud
+DRILL|CI54|Trace|Write the three TDD steps and what each confirms.|Red: test fails for intended behavior gap. Green: smallest passing change. Refactor: clean design while keeping the suite green.|tdd
+DRILL|CI54|Calculation|A path is 11 days and the other parallel path is 8 days between the same endpoints. What controls completion?|The 11-day path. The shorter branch has three days of path slack if the rest of this simple network imposes no other constraints.|cpm
+DRILL|AL58|MCQ|A single Likert item is generally (A) nominal, (B) ordinal or (C) ratio.|B. Responses are ordered, but the gap from one option to the next need not be equal.|sampling
+DRILL|AL58|Decision|At α=.05, p=.08. State the correct hypothesis-test decision.|Fail to reject H₀. The result provides insufficient evidence for H₁ at the selected significance level.|hypothesis
+DRILL|AL58|Calculation|One contingency cell belongs to a row of 40 and column of 50 in a sample of 100. Find its null expected count.|E=40×50/100=20 under independence. If O=25, its contribution is (25−20)²/20=1.25.|chisq
+DRILL|AL58|Contrast|Which treaty sets IP protection standards and which organizes multi-country patent filing?|TRIPS sets minimum standards. PCT coordinates international filing and search, followed by separate national/regional decisions.|ipr
+DRILL|AL58|Remedies|Which civil remedies could stop and address unlawful copying of an original diagram?|Injunction can stop copying. Damages or an account of profits can address financial effects, and delivery-up can apply to infringing copies. Check rights, liability and exceptions.|copyright
+DRILL|CIE554|MCQ|Which operation normally leaves the event loop available while waiting: (A) synchronous CPU loop, (B) awaited fs/promises read, (C) busy-wait?|B. Asynchronous file I/O lets the event loop continue handling callbacks while work completes.|node
+DRILL|CIE554|Troubleshoot|updateOne gives matchedCount=1 and modifiedCount=0. Must this mean 404?|No. The record exists and may already have the supplied value. Zero matchedCount is the missing-record signal for that filter.|mongo
+DRILL|CIE554|Status codes|A signed-in user requests an admin route. Which status indicates the role lacks permission?|403 Forbidden. 401 is for missing or invalid authentication. The server enforces the gate.|mern
+DRILL|CIE554|Commands|What files make CI installation reproducible and which command uses them?|Commit package.json and package-lock.json. Use npm ci to install the lockfile’s dependency tree in CI.|fs
+DRILL|CIE554|Compare|Which enables a language rule and which can block a release: quality profile or quality gate?|A quality profile enables analysis rules per language. A quality gate evaluates conditions on the measured results and can block promotion.|sonar
+DRILL|CIAEC59|MCQ|A Jenkins build trigger is best described as (A) the image registry, (B) the start condition or (C) a post-build report.|B. Examples are SCM webhook, polling, a schedule or manual start.|jenkins
+DRILL|CIAEC59|Trace|An Ansible template task reports ok on its second run. Should its notified restart happen because of this task?|No. A handler normally runs when notified by a task reporting changed. An unchanged template need not cause a restart.|playbook
+DRILL|CIAEC59|Troubleshoot|A Service has zero endpoints even though two Pods are running. What do you check first?|Check the Service selector against the Pod labels and namespace, then readiness and endpoint resources. Merely running is different from ready.|services
+DRILL|CIAEC59|Objects|Who creates a missing Pod and who chooses its node?|A controller such as the ReplicaSet reconciles the count by creating the Pod. The scheduler selects a feasible node for the pending Pod.|k8s
+DRILL|CIAEC59|Storage|If a deployment’s Pod is replaced, what permits it to see the same persistent data?|Use the same appropriate PVC backed by a persistent volume, subject to storage class, access mode and reclaim behavior.|services
+SHEET|CI51|Big Data Systems
+S|Stage|Driver schedules, manager allocates, executor runs. Map/filter narrow, reduceByKey shuffles, action starts job.
+S|Recall|Broadcast lookup; accumulate counters. cache default; persist storage level. Parquet columnar, Hive catalogue.
+S|Command|spark-submit --master local[2] app.py. Temp view then spark.sql. Streaming append / update / complete.
+S|Formula|RMSE = √(Σe²/n). Fit uses labels, transform predicts. Select with CV; score untouched test.
+L|Input>Lineage>Stages>Action
+SHEET|CI52|AI and Computational Agents
+S|Logic|TELL / ASK; PEAS. No breeze clears adjacent pits. CNF, negate goal, resolve to □.
+S|Agents|Observe after each action. Tree: expand, score, prune. Hub / hierarchy / peers. Human approves exact version.
+S|Formula|P(H|E) ∝ P(E|H)P(H); factor joint, restrict evidence, multiply, sum hidden, normalize.
+S|MLE|p̂=s/n; μ̂=x̄; σ̂²=Σ(x−x̄)²/n.
+L|Perceive>TELL>ASK>Act
+SHEET|CI54|Software Engineering with MLOps
+S|Quality|Reliable, scalable, maintainable, adaptable. Shadow observes; canary serves a small share.
+S|Release|CI checks; CD deploys; CT trains. AWS S3/SageMaker. GCP Storage or BigQuery/Vertex AI.
+S|Formula|Precision=TP/(TP+FP); recall=TP/(TP+FN); F1=2TP/(2TP+FP+FN). Risk = p × impact.
+S|Planning|Red–Green–Refactor. ES=max predecessor EF; LS=LF−duration; float=LS−ES. UFP=Σnw; PM=A·KSLOCᴱ·ΠEM.
+L|Data>Train>Register>Serve
+SHEET|AL58|Research Methodology and IPR
+S|Sampling|Frame, method, size, draw. Nominal, ordinal, interval, ratio. α false positive; β false negative.
+S|Tests|t=(x̄−μ₀)/(s/√n); variance χ²=(n−1)s²/σ₀²; proportions use null SE; F=s₁²/s₂².
+S|Count/means|χ²=Σ(O−E)²/E; E=RC/N. ANOVA F=MSB/MSW. ANCOVA adjusts at common X.
+S|IPR|TRIPS standards; PCT route. Design looks, trademark identifies source, copyright covers expression.
+L|File>Publish>Examine>Grant
+SHEET|CIE554|Full Stack Development
+S|Node|Event loop, async I/O; route method/path, parse, status/end. npm init -y; npm ci.
+S|DB|Atlas hosts, Compass inspects; MongoClient connects. insertOne, find, updateOne/$set, deleteOne.
+S|MERN|React, Express/Node and MongoDB. Authn proves identity; authz checks role/owner. 401/403/404.
+S|Git and Sonar|git switch -c; add; commit; push; PR. Profile = rules, gate = thresholds, IDE = local feedback.
+L|Browser>API>Database
+SHEET|CIAEC59|DevOps
+S|Jenkins|SCM event, controller, labelled agent, build/test, post. Pipeline code lives in Jenkinsfile.
+S|Ansible|Inventory, SSH, module, desired state. Changed task triggers handler. ansible-playbook -i inventory.ini site.yml --check.
+S|Kubernetes|Deployment owns ReplicaSet, then Pods. Service selector matches labels; PVC binds PV. Scheduler places, Job completes.
+S|Command|kubectl apply -f demo.yaml; rollout status deployment/demo; scale deployment/demo --replicas=3.
+L|Deploy>ReplicaSet>Pods
+
