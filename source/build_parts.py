@@ -9,7 +9,7 @@ from pygments.lexers import get_lexer_by_name
 
 work = Path(__file__).parent
 dest = work.parent / 'Semester5_CIE2_Study_Guide.html'
-codes = ('CI51', 'CI52', 'CI54', 'AL58', 'CIE554', 'CIAEC59')
+codes = ('CI51', 'CI52', 'CI53', 'CI54', 'AL58', 'CIE554', 'CIAEC59')
 courses = {}
 clusters = []
 units = {}
@@ -47,7 +47,7 @@ def capture_sources():
                 positions[tid] = (code, title)
             else:
                 record.append(line)
-    assert len(units) == 18
+    assert len(units) == 3 * len(codes)
     tex = sorted({line.split('|', 2)[1] for unit in units.values()
                    for _, _, lines in unit[2] for line in lines if line.startswith('F|')})
     out = subprocess.run(['node', str(work/'render-math.cjs')], input=json.dumps(tex),

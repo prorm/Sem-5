@@ -28,7 +28,7 @@ def intel_html():
     for kind, code, title, note, tid in clusters:
         badge = '🔥 High-Yield' if kind == 'REPEAT' else 'Syllabus priority'
         cluster_rows.append([code, f'<div class="cluster-name"><span class="pill">{badge}</span>{linked_topic(tid, title)}</div>', esc(note)])
-    return ('<details class="intel-box"><summary><strong>Exam intelligence across all six subjects</strong>'
+    return ('<details class="intel-box"><summary><strong>Exam intelligence across all seven subjects</strong>'
             '<span>verified CIE II patterns, SEE schemes, repeated clusters, archive counts and scope decisions</span></summary>'
             + table(['Course', 'Verified CIE II pattern', 'SEE scheme and observed splits', 'First practice'], matrix, 'exam-pattern', True)
             + '<h3>Question clusters worth practising</h3>'
@@ -126,6 +126,14 @@ if __name__ == '__main__':
           f'{n_ma} master answers, {len((ROOT / "index.html").read_bytes()):,} bytes')
     print(f'print {len(prints)} files in build/print/')
     done = [] if '--no-pdf' in sys.argv else render_pdfs(prints, lastmins)
+    import ml_workbook
+    ml_workbook.OUT.parent.mkdir(parents=True, exist_ok=True)
+    ml_workbook.OUT.write_text(ml_workbook.document(), encoding='utf-8')
+    if '--no-pdf' not in sys.argv:
+        try:
+            ml_workbook.render_pdf()
+        except Exception as exc:
+            print(f'! Workbook PDF skipped: {str(exc).splitlines()[0]}')
     if done or (PDFS / 'manifest.js').exists():
         PDFS.mkdir(exist_ok=True)
         built = sorted(c for c in codes if (PDFS / PDF_NAMES[c]).exists())

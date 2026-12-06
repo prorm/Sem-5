@@ -29,7 +29,7 @@ def read_papers():
         for code in codes:
             mc,questions=results[code,letter]
             assert len(mc)==(6 if code=='CIAEC59' else 0) and len(questions)==3
-            target={'CI51':[[5,5,5]]*3,'CI52':[[5,6,4],[4,5,6],[5,6,4]],'CI54':[[6,6,3]]*3,
+            target={'CI51':[[5,5,5]]*3,'CI52':[[5,6,4],[4,5,6],[5,6,4]],'CI53':[[6,3,6],[3,6,6],[5,5,5]],'CI54':[[6,6,3]]*3,
                     'AL58':[[8,7]]*3,'CIE554':[[5,5,5]]*3,'CIAEC59':[[6,6]]*3}
             assert [[m for m,*_ in q] for q in questions]==target[code]
     return results

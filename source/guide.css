@@ -239,6 +239,7 @@ code {font-family:var(--mono)}
 @page {size:A4 portrait;margin:12mm 11mm}
 @media print {
   * {-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;overflow:visible!important;box-shadow:none!important;text-shadow:none!important;transition:none!important}
+  .katex .hide-tail {overflow:hidden!important}
   html,body {background:#fff;font-size:9.3pt}
   body {line-height:1.43}
   main {width:auto;max-width:none}

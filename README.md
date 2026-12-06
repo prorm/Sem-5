@@ -1,11 +1,11 @@
 # CIE II Study OS · Semester 5
 
-An offline, single-file study app for six Semester 5 subjects (Units 3–5), plus one-click per-subject PDFs.
+An offline, single-file study app for seven Semester 5 subjects (Units 3–5), plus one-click per-subject PDFs.
 
 Open **`index.html`** (or `Semester5_CIE2_Study_Guide.html`) in any modern browser.
 
 ## What's inside
-- **Home launchpad**: six subject cards with a live readiness ring, ★★★ topics left, *Open study guide* and *Download PDF*.
+- **Home launchpad**: seven subject cards with a live readiness ring, ★★★ topics left, *Open study guide* and *Download PDF*.
 - **Subject workspace**: tabs for Battle Plan & Hit List · Unit 3 · Unit 4 · Unit 5 · 1-Page Cheat Sheet · Flashcards · Timed Mocks.
 - **90-min Panic Mode**: shows only ★★★ topics, their simulators and master answers.
 - **Dark mode** (Midnight Focus) and the default Quiet-Luxury paper theme.

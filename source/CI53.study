@@ -1,0 +1,233 @@
+UNIT|CI53|3|Unsupervised learning: clustering|Run K-means by hand, draw a dendrogram from a distance matrix, label DBSCAN points and explain EM for Gaussian mixtures.
+T|Similarity and distance measures|similarity
+I|Clustering is only as good as its ruler. Before grouping anything you must decide what “close” means: straight-line distance, city-block steps, the angle between two vectors, or shared items.
+B|Define the measures|Euclidean distance √Σ(xᵢ−yᵢ)² is the straight-line gap and the default for K-means. Manhattan Σ|xᵢ−yᵢ| walks along a grid and is less hurt by one big coordinate gap. Minkowski (Σ|xᵢ−yᵢ|ᵖ)^(1/p) gives Manhattan at p=1 and Euclidean at p=2.
+B|Add similarity measures|Cosine similarity x·y/(‖x‖‖y‖) compares direction only, so it suits documents and embeddings: 1 means same direction, 0 means unrelated, −1 opposite. Jaccard |A∩B|/|A∪B| compares sets or binary attributes such as shopping baskets.
+B|Choose and prepare|Use Euclidean for continuous, comparable features; Manhattan for outliers or sparse high-dimensional data; cosine for text vectors; Jaccard for sets. Always scale features first, otherwise a feature measured in thousands dominates the distance.
+F|d_{E}(x,y)=\sqrt{\textstyle\sum_i (x_i-y_i)^2}\qquad d_{M}(x,y)=\textstyle\sum_i \lvert x_i-y_i\rvert|Euclidean and Manhattan distance
+F|\cos\theta=\dfrac{x\cdot y}{\lVert x\rVert\,\lVert y\rVert}\qquad J(A,B)=\dfrac{\lvert A\cap B\rvert}{\lvert A\cup B\rvert}|Cosine and Jaccard similarity
+V|Measure|For x=(1,2), y=(4,6)|Use it for
+R|Euclidean|√(3²+4²)=5|Continuous numeric data, K-means
+R|Manhattan|3+4=7|Grid paths, outliers, sparse data
+R|Minkowski p=3|(27+64)^(1/3)≈4.498|A tunable family
+R|Cosine|16/(√5·√52)≈0.992|Text and embeddings (direction)
+R|Jaccard|{A,B,C} vs {B,C,D} → 2/4=0.5|Sets, baskets, binary data
+M|Euclid = ruler. Manhattan = taxi. Cosine = angle. Jaccard = overlap.
+X|Worked example: income in rupees (40,000 vs 41,000) and age (20 vs 60). Unscaled Euclidean distance ≈ 1000, almost all from income, so age is ignored. After min–max scaling both features to [0,1] the age gap dominates. Scaling changes which points are nearest, so it changes the clusters.
+T|K-means clustering|kmeans
+I|K-means is a game of musical chairs. Drop K chairs (centroids), every point sits on its nearest chair, then each chair slides to the middle of the people sitting on it. Repeat until nobody changes chair.
+B|State the goal|K-means is a prototype-based, hard, partitional clustering algorithm. It splits n unlabeled points into K non-overlapping clusters by minimising the within-cluster sum of squares WCSS = Σₖ Σ ‖x − μₖ‖², where μₖ is the centroid (mean) of cluster k.
+B|Write the algorithm|1. Choose K and initialise K centroids (given points, random points or K-means++). 2. Assignment: put each point in the cluster of its nearest centroid. 3. Update: replace each centroid by the mean of its members. 4. Repeat 2–3 until assignments stop changing or an iteration limit is reached. Cost is about O(n·K·d·I).
+B|Judge it|Pros: simple, fast, scales to large data, easy to explain. Cons: K must be given in advance; sensitive to initial centroids, outliers and feature scale; assumes compact roughly spherical clusters of similar size; every point is forced into a cluster. Fix initialisation with multiple restarts or K-means++.
+D|Choose K and centroids>Assign to nearest>Recompute means>Changed?|Draw a loop arrow from “Changed? yes” back to “Assign”. “No” ends with final clusters.
+F|\mu_k=\dfrac{1}{\lvert C_k\rvert}\sum_{x\in C_k}x\qquad \text{WCSS}=\sum_{k}\sum_{x\in C_k}\lVert x-\mu_k\rVert^2|Centroid and WCSS
+V|Point|d to C1(1,2)|d to C2(6,5)|Cluster
+R|P1 (1,2)|0|5.83|C1
+R|P2 (2,3)|1.41|4.47|C1
+R|P3 (3,4)|2.83|3.16|C1
+R|P4 (6,5)|5.83|0|C2
+R|P5 (7,8)|8.49|3.16|C2
+R|P6 (8,9)|9.90|4.47|C2
+X|Course example (slides + class notes): K=2, initial centroids P1 and P4. After assignment C1={P1,P2,P3}, C2={P4,P5,P6}. New centroids C1=((1+2+3)/3,(2+3+4)/3)=(2,3) and C2=((6+7+8)/3,(5+8+9)/3)=(7,7.33). Re-assigning with the new centroids changes nothing, so K-means has converged. SSE = 4 (cluster 1: 2+0+2) + 10.67 (cluster 2: 6.44+0.44+3.78) = 14.67.
+M|Musical chairs: assign to nearest centroid, move centroid to the mean, repeat until nobody moves.
+T|Choosing K: elbow method and silhouette|elbowsil
+I|More clusters always make WCSS smaller, just as giving every student a private tutor makes every class “tight”. The elbow is where adding clusters stops buying much.
+B|Explain the elbow method|Run K-means for K = 1, 2, 3, … and record WCSS (distortion / SSE) each time. Plot WCSS against K. WCSS always falls as K grows; choose the K at the bend (“elbow”) after which the drop becomes small. Beyond the elbow you are splitting real clusters.
+B|Explain the silhouette coefficient|For point i, a(i) = mean distance to the other points in its own cluster (cohesion) and b(i) = smallest mean distance to the points of any other cluster (separation). s(i) = (b − a)/max(a, b) lies in [−1, 1]. Near 1: well clustered. Near 0: on a boundary. Negative: probably in the wrong cluster. Average s(i) over all points to score the clustering.
+B|Read a silhouette plot|Good clustering shows bars of similar length and width, mostly well above 0, with a high average score. Bars of very different widths/lengths or many values near 0 or below 0 indicate a suboptimal clustering (bad initialisation or wrong K).
+F|s(i)=\dfrac{b(i)-a(i)}{\max\{a(i),\,b(i)\}}|Silhouette coefficient
+V|K|SSE (course table)|Drop from previous
+R|1|80.33|—
+R|2|14.67|65.66
+R|3|7.00|7.67
+R|4|2.00|5.00
+R|5|1.00|1.00
+X|Silhouette on a line: clusters {0,2} and {8,10}. For point 0: a=2, b=(8+10)/2=9, s=(9−2)/9=0.778. For point 2: a=2, b=(6+8)/2=7, s=5/7=0.714. By symmetry the mean silhouette is ≈0.746, a clearly good clustering. Course elbow table: the curve flattens after K=3 (the course answer); the steepest bend is K=2, so state the drops and justify your choice.
+M|Elbow = WCSS vs K, pick the bend. Silhouette = (b−a)/max(a,b), near 1 is good.
+T|Hierarchical clustering, linkage and dendrograms|hierarchical
+I|Hierarchical clustering builds a family tree of the data. Agglomerative starts with everyone alone and keeps marrying the two closest groups. The dendrogram records who merged with whom and how far apart they were.
+B|Explain the two strategies|Agglomerative (AGNES, bottom-up): start with n singleton clusters and repeatedly merge the two closest clusters until one remains. Divisive (DIANA, top-down): start with one cluster and repeatedly split, moving the most dissimilar points into a splinter group. No K is needed in advance; you cut the tree later.
+B|Define the linkages|Single linkage = minimum distance between any two members (nearest neighbour), gives long chains. Complete linkage = maximum distance between members (farthest neighbour), gives compact clusters and resists outliers. Average linkage = mean of all cross-pair distances. Ward = merge with the smallest increase in SSE.
+B|Read the dendrogram|Leaves are the data points. The height of each horizontal bar is the distance at which the two clusters merged. Cutting the tree with a horizontal line at height h gives the clusters at that level; a cut through two vertical lines gives two clusters. Storage is O(n²) for the distance matrix.
+V|Step (single linkage)|Smallest distance|Update rule
+R|1|A–B = 2 → merge AB|d(AB,C)=min(6,5)=5, d(AB,D)=min(10,9)=9
+R|2|C–D = 4 → merge CD|d(AB,CD)=min(5,9)=5
+R|3|AB–CD = 5 → one cluster|Dendrogram heights 2, 4, 5
+F|d_{\text{single}}(A,B)=\min_{a\in A,b\in B}d(a,b)\quad d_{\text{complete}}=\max d(a,b)\quad d_{\text{avg}}=\tfrac{1}{\lvert A\rvert\lvert B\rvert}\sum d(a,b)|Linkage formulas
+X|Same matrix (A–B 2, A–C 6, A–D 10, B–C 5, B–D 9, C–D 4) with complete linkage: merge AB at 2, CD at 4, then AB–CD at max(6,10,5,9)=10. With average linkage the last merge is at (6+10+5+9)/4=7.5. Only the heights change here; the order can change on other data.
+M|Single = min (chains). Complete = max (compact). Always merge the smallest number in the table.
+T|DBSCAN: density-based clustering|dbscan
+I|DBSCAN finds crowds. A point standing in a crowd is a core point, someone at the edge of a crowd is a border point, and a lonely person is noise. Crowds that touch through their core members become one cluster.
+B|Define the parameters and labels|ε (eps) is the neighbourhood radius and MinPts the minimum number of points (counting the point itself) needed in that radius. Core point: at least MinPts points within ε. Border point: fewer than MinPts neighbours but within ε of a core point. Noise point: neither core nor border.
+B|Write the algorithm|1. For every point count its ε-neighbourhood and label it core, border or noise. 2. Connect core points that lie within ε of each other; each connected group of cores is one cluster. 3. Attach each border point to the cluster of a core point it is near. 4. Leave noise points unclustered.
+B|Compare with K-means|DBSCAN needs no K, finds clusters of any shape, and labels outliers explicitly as noise. K-means needs K, finds spherical clusters and assigns every point including outliers. DBSCAN struggles when clusters have very different densities and in high dimensions, and is sensitive to ε and MinPts.
+V|Point (ε=1.5, MinPts=2)|Neighbours within 1.5|Count|Label
+R|P1 (1,1)|P1, P2, P3 (P3 at 1.41)|3|Core
+R|P2 (2,1)|P1, P2, P3|3|Core
+R|P3 (2,2)|P1, P2, P3|3|Core
+R|P4 (8,8)|P4, P5|2|Core
+R|P5 (8,9)|P4, P5|2|Core
+R|P6 (25,80)|P6|1|Noise
+X|January 2026 SEE Q5c: with the self-counting convention the first five points are core, P6 is noise and there are no border points. Clusters: {P1,P2,P3} and {P4,P5}. To see all three labels, take A=0, B=1, C=2, D=3, E=9 on a line with ε=1, MinPts=3: B and C are core, A and D are border, E is noise.
+M|Core has ≥ MinPts in ε. Border is near a core. Noise is alone.
+T|EM algorithm and Gaussian mixture models|gmm
+I|K-means says “you belong to cluster 2”. A Gaussian mixture says “you are 90 % cluster 1 and 10 % cluster 2”. EM is the loop that alternates between guessing those percentages and refitting the bell curves.
+B|Define the model|A Gaussian mixture model (GMM) assumes each point is generated by one of K Gaussian components. Component k has a mixing weight πₖ (prior, Σπₖ=1), a mean μₖ (centre) and a covariance Σₖ (shape and spread). p(x) = Σₖ πₖ N(x | μₖ, Σₖ). Which component produced a point is a hidden (latent) variable.
+B|Explain E-step and M-step|E-step (Expectation): with the current parameters compute each point’s responsibility rᵢₖ = πₖN(xᵢ|μₖ,Σₖ) / Σⱼ πⱼN(xᵢ|μⱼ,Σⱼ), i.e. the posterior P(k | xᵢ) by Bayes’ rule. M-step (Maximisation): re-estimate parameters with responsibilities as soft counts: Nₖ=Σᵢrᵢₖ, πₖ=Nₖ/n, μₖ=Σᵢrᵢₖxᵢ/Nₖ, Σₖ = weighted covariance. Repeat until the log-likelihood stops improving.
+B|Compare and state limitations|Unlike K-means (hard assignment, spherical, centroids only), GMM gives soft assignments and models elliptical clusters of different size and orientation. Limitations: K must be chosen, converges only to a local maximum, sensitive to initialisation, can collapse to a singular covariance, slower than K-means, assumes Gaussian-shaped clusters.
+F|r_{ik}=\dfrac{\pi_k\,\mathcal N(x_i\mid\mu_k,\Sigma_k)}{\sum_j \pi_j\,\mathcal N(x_i\mid\mu_j,\Sigma_j)}\qquad \mu_k=\dfrac{\sum_i r_{ik}x_i}{\sum_i r_{ik}}|E-step responsibility and M-step mean
+V|x|π₁N₁(x)|π₂N₂(x)|r₁|r₂
+R|0|0.18|0.02|0.90|0.10
+R|4|0.06|0.14|0.30|0.70
+X|M-step from that table: N₁=0.9+0.3=1.2, N₂=0.8, so π₁=0.6, π₂=0.4. μ₁=(0.9·0+0.3·4)/1.2=1, μ₂=(0.1·0+0.7·4)/0.8=3.5. Variances σ₁²=[0.9(0−1)²+0.3(4−1)²]/1.2=3 and σ₂²=[0.1(0−3.5)²+0.7(4−3.5)²]/0.8=1.75.
+M|E = Estimate who owns each point (responsibilities). M = Maximise: refit π, μ, Σ.
+UNIT|CI53|4|Reinforcement learning|Draw the agent–environment loop, cast Tic-Tac-Toe as an RL task and compute a Q-learning update cell by cell.
+T|The RL task, its elements and the MDP|rltask
+I|Reinforcement learning is learning by trial and reward, like training a dog: nobody shows the right answer, the dog acts, gets a treat or nothing, and slowly learns which actions pay off in the long run.
+B|Define RL and the loop|An agent observes state sₜ, chooses action aₜ, the environment returns reward rₜ₊₁ and next state sₜ₊₁, and the cycle repeats. The goal is a policy that maximises the expected cumulative discounted reward (return) Gₜ = rₜ₊₁ + γrₜ₊₂ + γ²rₜ₊₃ + …, with discount factor 0 ≤ γ ≤ 1.
+B|Name the elements|Agent (learner/decision maker), environment (everything it interacts with), state S, action A, reward R (immediate feedback), policy π (state → action, deterministic π(s) or stochastic π(a|s)), value functions V(s) and Q(s,a) (expected long-term return) and an optional model of transitions and rewards (model-based vs model-free).
+B|Contrast with other learning|Supervised learning gets the correct label for every input; unsupervised finds structure with no labels; RL gets only a scalar, often delayed reward. Special issues: delayed reward and the temporal credit-assignment problem, exploration vs exploitation, partially observable states, and life-long learning. Formally an MDP ⟨S, A, P, R, γ⟩ with the Markov property.
+D|Agent observes sₜ>Chooses action aₜ>Environment>Reward rₜ₊₁ and state sₜ₊₁|Draw the environment as a box and loop the reward and next state back to the agent.
+F|G_t=r_{t+1}+\gamma r_{t+2}+\gamma^2 r_{t+3}+\dots=\sum_{k\ge 0}\gamma^k r_{t+k+1}|Discounted return
+X|Return numerical: a route gives −1 then +10 with γ=0.8, so G = −1 + 0.8×10 = 7. A direct exit gives +5 immediately. Choose the route (7 > 5). With γ=0.4 the route is worth −1+4 = 3 < 5, so take the exit: a small γ makes the agent short-sighted.
+M|S → A → R, S′. Maximise discounted return G, not the next reward.
+T|Tic-Tac-Toe as a learning problem|tictactoe
+I|Tic-Tac-Toe is the “hello world” of RL: small enough to store a value for every board, yet the reward only arrives at the end, so the agent must learn which early moves lead to wins.
+B|Map the RL elements|Agent: the X player. Environment: board, rules and the opponent. State: the board configuration (empty → partly filled → terminal). Action: put X on an empty square. Reward: +1 win, 0 draw, −1 loss, 0 for every intermediate move. Policy: which move to play in each board.
+B|Explain how it learns|Keep a value table V(s) ≈ probability of winning from board s. Play many games (often self-play). Mostly choose the move leading to the highest-valued board (exploit) and sometimes a random move (explore, ε-greedy). After each move update V(s) ← V(s) + α[r + γV(s′) − V(s)] so terminal rewards propagate back to earlier boards.
+B|State the outcome|The agent discovers strategies such as taking the centre, blocking the opponent’s two-in-a-row and creating forks. With enough play it never loses; two optimal players draw. Board symmetries (rotations/reflections) can be shared to generalise and shrink the table.
+D|Board state s>Choose move (ε-greedy)>Opponent replies>New board s′ / reward>Update V(s)|Loop from “Update V(s)” back to the next board.
+X|If X already has two in a row with the third square empty, taking it ends the game with +1. That move’s value rises; on the next game the earlier board that set up the two-in-a-row also gains value through the TD update, which is how credit flows back from the final reward.
+M|Board = state, empty square = action, +1/0/−1 at the end, TD update spreads the result backwards.
+T|Passive vs active RL and TD learning|passiveactive
+I|Passive RL is a passenger learning how good each stop on a fixed bus route is. Active RL is the driver choosing the route and learning which roads are best.
+B|Define passive RL|The policy π is fixed and given. The agent only follows it and learns the utility Vπ(s) of each state from observed rewards (policy evaluation). Methods: direct utility estimation (Monte Carlo returns), adaptive dynamic programming, temporal-difference learning. Exploration is not needed.
+B|Define active RL|The agent must choose its own actions, learn values and improve the policy toward optimal (policy improvement). It must balance exploration (try new actions) and exploitation (use the best known). Methods: Q-learning, SARSA, policy search.
+B|Give the TD update|TD learning updates a value after every step using the difference between prediction and observation: V(s) ← V(s) + α[r + γV(s′) − V(s)]. The bracket is the TD error: positive → better than expected → increase V(s). α is the learning rate.
+V|Aspect|Passive RL|Active RL
+R|Policy|Fixed, given|Learned and improved
+R|Agent’s role|Follows and evaluates|Chooses actions
+R|Goal|Learn Vπ(s)|Learn optimal policy π*
+R|Exploration|Not needed|Essential (ε-greedy)
+R|Algorithms|Monte Carlo, ADP, TD|Q-learning, SARSA, policy search
+F|V(s)\leftarrow V(s)+\alpha\big[r+\gamma V(s')-V(s)\big]|TD(0) update
+X|TD numerical: V(s)=2, r=1, γ=0.9, V(s′)=4, α=0.25. Target = 1+0.9×4 = 4.6, TD error = 4.6−2 = 2.6, new V(s) = 2 + 0.25×2.6 = 2.65.
+M|Passive = evaluate a fixed policy. Active = choose actions and improve the policy.
+T|Q-learning|qlearning
+I|Q-learning keeps a cheat sheet, the Q-table, with a score for every (state, action) pair. Each experience nudges one cell toward “reward now + best I can do next”.
+B|Define Q and the goal|Q(s,a) is the expected discounted return from taking action a in state s and acting optimally afterwards. Once Q is learned, the optimal policy is greedy: π*(s) = argmaxₐ Q(s,a). Q-learning is model-free (no transition model needed) and off-policy (its target uses the greedy next action even while it explores).
+B|Write the algorithm|Initialise Q(s,a) (often 0); choose α, γ, ε. For each episode: reset to start state s; repeat: choose a by ε-greedy, take it, observe r and s′, update Q(s,a) ← Q(s,a) + α[r + γ maxₐ′ Q(s′,a′) − Q(s,a)], set s ← s′, until terminal. Optionally decay ε.
+B|Explain the parameters|α (learning rate) is how far each update moves: α=0 never learns, α=1 replaces the old value. γ (discount) weights future reward: γ=0 is greedy for immediate reward. ε controls exploration: with probability ε take a random action, otherwise the best. At a terminal next state use target = r.
+F|Q(s,a)\leftarrow Q(s,a)+\alpha\Big[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\Big]|Q-learning update
+V|Step|CIE 2025 Q2a values|Result
+R|Target|r + γ·maxQ(s′) = 3 + 0.9×5|7.5
+R|TD error|7.5 − Q(s,a) = 7.5 − 1.5|6.0
+R|New Q|1.5 + 0.4×6|3.9
+X|Course practice problem: states S1–S3, actions a1,a2, α=0.5, γ=0.9, Q(S1,a2)=4, R(S1,a2)=6, next state S2 with Q(S2,·)=(3,5). Update: 4 + 0.5[6 + 0.9×5 − 4] = 4 + 0.5×6.5 = 7.25. Only that one cell changes.
+M|New = Old + α (r + γ·max next − Old). Terminal: target = r.
+T|Policy search and REINFORCE|policysearch
+I|Instead of scoring every move and then choosing, policy search tunes the decision-maker directly, like adjusting the knobs of a robot until it walks further.
+B|Define policy search|Represent the policy with parameters θ, πθ(a|s), and change θ directly to maximise expected return J(θ), instead of first learning Q-values. Useful when actions are continuous, the policy should be stochastic, or Q-tables are too large. Simple version: try θ′ = θ + noise, run an episode, keep θ′ if its return is higher.
+B|Explain REINFORCE|Sample an episode with the current stochastic policy, compute the return from each step Gₜ = rₜ + γGₜ₊₁, then raise the probability of actions that gave a better-than-baseline return and lower the others. Gradient form: θ ← θ + α Gₜ ∇θ log πθ(aₜ|sₜ). A baseline b (e.g. the mean return) reduces variance.
+B|Give the tabular update used in class|π(s,a) ← π(s,a) + α(Gₜ − b); clamp negative values to 0; then renormalise each state’s row so Σₐ π(s,a) = 1. Compare: value-based methods learn Q then act greedily; policy search optimises π directly and can represent stochastic policies.
+F|\pi(s_t,a_t)\leftarrow\pi(s_t,a_t)+\alpha\,(G_t-b),\qquad G_t=r_t+\gamma G_{t+1}|Course REINFORCE update
+X|Episode rewards r₀=0, r₁=0, r₂=1 with γ=0.9: G₂=1, G₁=0.9, G₀=0.81, baseline b=(0.81+0.9+1)/3≈0.903. In s₀ the agent took R with π(s₀)=(L 0.5, R 0.5) and α=0.1: π(s₀,R)=0.5+0.1(0.81−0.903)=0.4907, then normalise: R=0.4907/0.9907≈0.495, L≈0.505. A below-average return lowered the chosen action.
+M|Policy search tunes π directly. REINFORCE: return above baseline → raise that action’s probability.
+T|Generalization, limitations and scope of RL|rlgeneral
+I|A table can only remember boards it has seen. Real problems have more states than atoms, so the agent must recognise new situations as similar to old ones.
+B|Explain generalization|Generalization is the agent’s ability to perform well in states or tasks it never saw in training. Achieve it with function approximation (linear features, neural Q-networks) instead of tables, good feature/representation learning (CNNs for images), regularization, diverse exploration, transfer/multi-task learning and domain randomization (vary lighting, textures, layouts in simulation).
+B|List the limitations|Sample inefficiency (millions of interactions), high compute cost, exploration–exploitation dilemma, difficult reward design and reward hacking, sparse rewards, training instability, poor generalization to changed environments, unsafe exploration in the real world, low interpretability, scalability to huge or continuous spaces and dependence on simulators/resets.
+B|Describe the scope|Games (chess, Go, video games), robotics (locomotion, grasping, sim-to-real), autonomous vehicles and drones, healthcare (treatment plans), finance (trading, portfolios), recommendation systems, traffic-signal and energy-grid control, scheduling and operations, and RLHF for chat models.
+V|Limitation|Why it hurts|Mitigation
+R|Sample inefficiency|Needs huge experience|Simulation, model-based RL, replay
+R|Reward design|Agent exploits loopholes|Careful shaping, human feedback
+R|Unsafe exploration|Real damage while learning|Simulators, safe constraints
+R|Poor generalization|Fails on new layouts|Function approximation, randomization
+X|Example: a warehouse robot trained only in one layout learns “turn left at shelf 3”. Trained with randomised layouts and image features it learns “move toward open aisle near target”, which transfers to a new warehouse.
+M|Generalize with features, approximation and varied training. Limits: samples, rewards, safety, stability.
+UNIT|CI53|5|Ensemble learning and model evaluation|Combine models by voting, bagging and boosting, compute AdaBoost weights and every confusion-matrix metric, and select models with cross-validation.
+T|Majority voting and why ensembles work|voting
+I|Ask one doctor and you get one opinion. Ask eleven independent doctors who are each right 75 % of the time and the majority is right about 97 % of the time. That is the whole idea of ensembles.
+B|Define majority voting|An ensemble combines several base classifiers into a meta-classifier. Hard (majority/plurality) voting predicts the class with the most votes: ŷ = mode{C₁(x),…,Cₘ(x)}. Weighted voting multiplies each vote by a weight wⱼ: ŷ = argmaxᵢ Σⱼ wⱼ·[Cⱼ(x)=i]. Soft voting averages predicted class probabilities and picks the largest.
+B|Explain why it helps|If base classifiers are better than random (error ε < 0.5) and their errors are independent, the ensemble errs only when more than half are wrong: P = Σₖ C(n,k) εᵏ(1−ε)ⁿ⁻ᵏ for k > n/2. This is lower than ε. Diversity of errors is essential; correlated models give little gain.
+B|Classify ensemble families|Parallel (independent learners, reduce variance): bagging, random forest. Sequential (each learner fixes earlier errors, reduce bias): AdaBoost, gradient boosting. Others: voting/averaging of heterogeneous models, stacking (a meta-model learns how to combine), blending (stacking with a hold-out set).
+F|\varepsilon_{\text{ens}}=\sum_{k>n/2}\binom{n}{k}\varepsilon^{k}(1-\varepsilon)^{n-k}|Ensemble error with independent voters
+V|Case|Votes|Result
+R|Hard vote, 5 trees|A, B, A, C, A|A (3 of 5)
+R|Weighted vote|1 (0.88), 0 (0.75), 1 (0.65)|class 1: 1.53 > 0.75
+R|Soft vote, 7 trees|P(X)=0.9,0.7,0.6,0.4,0.2,0.8,0.5|mean 0.586 > 0.5 → X
+R|3 voters, ε=0.2|3(0.2²)(0.8)+0.2³|ensemble error 0.104
+M|Hard = count votes. Weighted = sum weights. Soft = average probabilities.
+T|Bagging and random forests|bagging
+I|Bagging asks many students to study different photocopied subsets of the same notes and then vote. A random forest also hides some chapters from each student at every question, so they think differently.
+B|Explain bagging|Bootstrap aggregating: draw m bootstrap samples of size n with replacement from the training set (some rows repeat, about 36.8 % are left out), train one model on each independently (in parallel), then aggregate by majority vote (classification) or averaging (regression). It mainly reduces variance; works best with low-bias, high-variance learners such as deep decision trees.
+B|Explain random forest|A random forest bags decision trees and adds feature randomness: at every split each tree considers only a random subset of d features (often √p for classification). This decorrelates the trees so averaging removes more variance. Hyperparameters: n_estimators, max_depth, min_samples_split/leaf, max_features.
+B|Judge them|Advantages: lower overfitting than one tree, robust to noise, high accuracy, feature importance, out-of-bag (OOB) error estimate for free. Disadvantages: many trees cost memory and prediction time, lower interpretability (black box), adding trees reduces variance but not bias.
+D|Training data>Bootstrap samples 1…m>Tree on each (random features per split)>Vote / average|Fan out from the training data to m trees, then fan in to the vote.
+F|P(\text{row left out})=\left(1-\tfrac{1}{n}\right)^n\approx e^{-1}\approx 0.368|Out-of-bag probability
+X|CIE 2025 Q2c: 60 trees vote A and 40 vote B, so the forest predicts A (60/100). Adding more trees makes the vote more stable and reduces variance toward a limit; bias stays about the same because it is set by tree depth and features. Gains flatten when trees are correlated.
+M|Bagging = bootstrap + vote (variance ↓). Forest = bagging + random features per split.
+T|AdaBoost|adaboost
+I|AdaBoost is a teacher who, after every test, gives extra homework on the questions the class got wrong. Each new weak student focuses on the hard questions, and better students get a bigger say in the final vote.
+B|Write the algorithm|Labels y ∈ {−1,+1}. 1. Start with equal weights wᵢ = 1/n. 2. For t = 1…T: fit weak learner hₜ (e.g. a decision stump) on weighted data; weighted error εₜ = Σ wᵢ over misclassified points; learner weight αₜ = ½ ln((1−εₜ)/εₜ); update wᵢ ← wᵢ·exp(−αₜ yᵢ hₜ(xᵢ)) and normalise to sum 1. 3. Final H(x) = sign(Σₜ αₜ hₜ(x)).
+B|Interpret the numbers|Small error → large α (trusted learner). ε = 0.5 → α = 0 (useless). ε > 0.5 → negative α (flip it). Misclassified points are multiplied by e^α (weight up), correct ones by e^−α (weight down). After normalising, the misclassified points always carry exactly half the total weight.
+B|Compare with bagging|AdaBoost is sequential and reduces bias; bagging is parallel and reduces variance. AdaBoost reweights samples and uses a weighted vote; bagging resamples and uses equal votes. AdaBoost is sensitive to noisy labels and outliers because their weights keep growing.
+F|\varepsilon_t=\sum_{i:\,h_t(x_i)\ne y_i}w_i\qquad \alpha_t=\tfrac12\ln\dfrac{1-\varepsilon_t}{\varepsilon_t}\qquad w_i\leftarrow \dfrac{w_i\,e^{-\alpha_t y_i h_t(x_i)}}{Z_t}|AdaBoost error, learner weight and update
+V|CIE 2025 Q3a step|Calculation|Value
+R|Weighted error|3 misses × 0.10|ε = 0.30
+R|Learner weight|½ ln(0.7/0.3)|α = 0.4236
+R|Correct weight ×e^−α|0.10 × 0.6547|0.06547
+R|Wrong weight ×e^α|0.10 × 1.5275|0.15275
+R|Normalise (Z=0.9165)|7 correct, 3 wrong|0.0714 and 0.1667
+M|ε → α = ½ ln((1−ε)/ε) → wrong ×e^α, right ×e^−α → normalise → vote with α.
+T|Gradient boosting|gradboost
+I|Gradient boosting builds a prediction like a sculptor: a rough first shape (the mean), then each new small tree carves away the remaining error (the residuals), a little at a time.
+B|Write the algorithm|1. Start with a constant F₀(x) that minimises the loss (the mean of y for squared error). 2. For m = 1…M: compute pseudo-residuals rᵢ = −∂L/∂F (for squared loss simply yᵢ − F(xᵢ)); fit a small regression tree hₘ to them; update Fₘ(x) = Fₘ₋₁(x) + η·hₘ(x). 3. Output F_M.
+B|Explain why “gradient”|Each tree is a step of gradient descent in function space: it moves predictions in the direction that lowers the loss. Any differentiable loss works (squared error, absolute error, log-loss), so it handles regression, classification and ranking. XGBoost, LightGBM and CatBoost are optimised versions.
+B|Control overfitting|Learning rate (shrinkage) η: small η needs more trees but generalises better. Number of trees M with early stopping on validation data, tree depth/leaves, subsampling of rows (stochastic gradient boosting). Compared with AdaBoost: uses loss gradients rather than sample weights and is more robust to outliers with a suitable loss.
+F|F_m(x)=F_{m-1}(x)+\eta\,h_m(x),\qquad r_i=y_i-F_{m-1}(x_i)\ \text{(squared loss)}|Gradient boosting update
+V|y|F₀|Residual y−F₀|Tree h|F₁=F₀+0.5h|New residual
+R|2|5|−3|−2|4|−2
+R|4|5|−1|−2|4|0
+R|9|5|4|4|7|2
+X|SSE falls from 9+1+16=26 to 4+0+4=8 after one boosting step (MSE 8.67 → 2.67). The second tree would be fitted to the new residuals (−2, 0, 2).
+M|Start at the mean, fit trees to residuals, add η × tree, repeat.
+T|Classification metrics: confusion matrix, ROC and PR|clfmetrics
+I|Accuracy alone can lie: a “nobody has the disease” model is 99 % accurate when 1 % are sick. The confusion matrix splits the errors into false alarms and misses so you can judge what matters.
+B|Build the confusion matrix|Rows = actual, columns = predicted. TP: actual + predicted +. FN: actual + predicted − (miss, Type II). FP: actual − predicted + (false alarm, Type I). TN: actual − predicted −. Always state which class is positive before calculating.
+B|Define the metrics|Accuracy=(TP+TN)/N. Error rate=1−accuracy. Precision=TP/(TP+FP) (of predicted positives, how many are right). Recall = sensitivity = TPR = TP/(TP+FN) (of actual positives, how many caught). Specificity = TN/(TN+FP). FPR = 1 − specificity. F1 = 2PR/(P+R) = 2TP/(2TP+FP+FN). MCC uses all four cells.
+B|Choose and plot|Prefer recall when misses are costly (disease, fraud); precision when false alarms are costly (spam filter). For imbalanced data use F1, PR curves, balanced accuracy or MCC instead of accuracy. ROC curve plots TPR vs FPR over all thresholds; AUC=1 perfect, 0.5 random. PR curve plots precision vs recall and is better for rare positives.
+V|Actual ↓ / Predicted →|Positive|Negative
+R|Positive|TP|FN (Type II)
+R|Negative|FP (Type I)|TN
+F|\text{Precision}=\dfrac{TP}{TP+FP}\quad \text{Recall}=\dfrac{TP}{TP+FN}\quad F_1=\dfrac{2PR}{P+R}\quad \text{Spec}=\dfrac{TN}{TN+FP}|Core metrics
+X|Medical model, 50,000 patients: TP=8000, FP=5000, TN=35000, FN=2000. Accuracy=43000/50000=0.86, error=0.14, sensitivity=8000/10000=0.80, specificity=35000/40000=0.875, precision=8000/13000=0.615, F1=2(0.615)(0.8)/(1.415)=0.696. High recall but many false alarms.
+M|Precision looks down the predicted column. Recall looks across the actual row. F1 ignores TN.
+T|Regression and clustering metrics|regclustmetrics
+I|For a regression model the question is “how far off are we, in rupees or degrees?”. For clustering with no labels the question is “are the groups tight and far apart?”.
+B|Define regression metrics|With residual eᵢ = yᵢ − ŷᵢ: MAE = Σ|eᵢ|/n (average error in target units, robust). MSE = Σeᵢ²/n (punishes big errors). RMSE = √MSE (target units, still punishes big errors). R² = 1 − SSE/SST, SST = Σ(yᵢ − ȳ)²: fraction of variance explained, 1 perfect, 0 no better than predicting the mean, can be negative.
+B|Handle skewed targets|MAPE = (100/n)Σ|eᵢ/yᵢ| gives a percentage but explodes near y=0. sMAPE uses (|y|+|ŷ|)/2 in the denominator and treats over/under-prediction symmetrically. Quantile (pinball) loss predicts a chosen percentile, e.g. τ=0.9 penalises under-prediction more.
+B|Evaluate clusters|WCSS/SSE measures compactness (lower is better) and drives the elbow method. Cohesion = how close members are to their centroid; separation = how far clusters are apart. Silhouette s=(b−a)/max(a,b) combines both, range −1 to 1. External indices such as Adjusted Rand compare with true labels when available.
+F|\text{MAE}=\tfrac1n\sum\lvert e_i\rvert\quad \text{RMSE}=\sqrt{\tfrac1n\sum e_i^2}\quad R^2=1-\dfrac{\sum e_i^2}{\sum (y_i-\bar y)^2}|Regression metrics
+V|House|Actual|Predicted|e|e²
+R|1|250,000|260,000|−10,000|1.0×10⁸
+R|2|300,000|310,000|−10,000|1.0×10⁸
+R|3|400,000|390,000|10,000|1.0×10⁸
+R|4|500,000|490,000|10,000|1.0×10⁸
+R|5|600,000|610,000|−10,000|1.0×10⁸
+X|MAE = 10,000. MSE = 1×10⁸. RMSE = 10,000. ȳ = 410,000, SST = 8.2×10¹⁰, SSE = 5×10⁸, R² = 1 − 5×10⁸/8.2×10¹⁰ = 0.9939. The model explains 99.4 % of price variation and is off by about ₹10,000 on average.
+M|MAE = average miss. RMSE punishes big misses. R² = share of variance explained.
+T|Hyperparameter tuning, cross-validation and regularization|tuning
+I|Tuning on the test set is like practising with the actual exam paper: you look brilliant and learn nothing. Cross-validation gives you honest practice papers; regularization stops the model memorising them.
+B|Parameters vs hyperparameters and search|Parameters (weights, split thresholds) are learned from data. Hyperparameters (K, tree depth, learning rate, λ, number of trees) are set before training and tuned. Grid search tries every combination in a grid; random search samples combinations and is cheaper in large spaces. Choose the setting with the best mean validation score.
+B|Explain k-fold cross-validation|Hold out a test set first. Split the training data into k folds; for each fold train on k−1 folds and validate on the remaining one; average the k scores (and check their spread). Use stratified folds for classification, grouped folds for related samples and time-ordered splits for time series. Fit scaling/feature selection inside each fold to avoid leakage. Refit the best setting on all training data, then test once.
+B|Explain overfitting and regularization|Overfitting: very low training error but high validation error (the model memorises noise). Regularization adds a penalty: J(θ)=Loss+λ·Penalty. L1 (Lasso) λΣ|θⱼ| drives some weights exactly to 0 (feature selection). L2 (Ridge) λΣθⱼ² shrinks all weights smoothly and handles correlated features. Larger λ → simpler model; too large → underfitting.
+F|J_{L1}(\theta)=L(\theta)+\lambda\sum_j\lvert\theta_j\rvert\qquad J_{L2}(\theta)=L(\theta)+\lambda\sum_j\theta_j^2|L1 and L2 regularized cost
+V|Aspect|L1 (Lasso)|L2 (Ridge)
+R|Penalty|λ·Σ abs(θⱼ)|λ·Σ θⱼ²
+R|Effect on weights|Some become exactly 0|All shrink, none zero
+R|Feature selection|Yes|No
+R|Correlated features|Unstable, picks one|Stable, shares weight
+D|Split train / test>k-fold CV on train>Pick best hyperparameters>Refit on all train>Test once|Mark the test set “locked” until the last box.
+X|CV numerical: model A fold scores 0.80, 0.84, 0.82 (mean 0.820); model B 0.85, 0.82, 0.86 (mean 0.843) → choose B. Grid of 3 depths × 4 learning rates with 5-fold CV = 60 fits + 1 refit. Penalty: base loss 8, w=(3,−4), λ=0.2 → L1 cost 8+0.2×7=9.4; L2 cost 8+0.2×25=13.
+M|Tune on validation folds, test once. L1 = zeros (selection). L2 = shrink (stability).

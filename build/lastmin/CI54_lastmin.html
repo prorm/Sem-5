@@ -305,6 +305,7 @@ code {font-family:var(--mono)}
 @page {size:A4 portrait;margin:12mm 11mm}
 @media print {
   * {-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;overflow:visible!important;box-shadow:none!important;text-shadow:none!important;transition:none!important}
+  .katex .hide-tail {overflow:hidden!important}
   html,body {background:#fff;font-size:9.3pt}
   body {line-height:1.43}
   main {width:auto;max-width:none}
@@ -956,6 +957,12 @@ body.panic .subject .assurance::before {content:"PANIC MODE · only ★★★ to
 }
 .print-doc {background:#fff}
 .print-main {width:auto;max-width:none;margin:0}
+/* CI53 machine-learning figures (dendrograms, scatter, DBSCAN, elbow, ROC) */
+.mlfig {display:block;width:min(100%,500px);height:auto;margin:.2rem auto .3rem}
+.ml-fig {break-inside:avoid;page-break-inside:avoid}
+[data-theme="dark"] .mlfig {background:#fff;border-radius:10px;padding:4px}
+.lm .mlfig {width:min(100%,118mm)}
+.print-doc .mlfig {width:min(100%,120mm)}
 
 
 @page {size:A4 portrait;margin:12mm 11mm}

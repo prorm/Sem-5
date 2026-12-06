@@ -8,6 +8,11 @@ DRILL|CI52|MCQ|No breeze at a visited square implies (A) no adjacent pit, (B) no
 DRILL|CI52|Scenario|A human approved version 5 of a proposed report. It changes before publication. What should the agent do?|Hold publication and send the changed version back for review. The recorded approval applies to version 5.|hitl
 DRILL|CI52|Inference|Why can Burglary and Earthquake become dependent when you observe Alarm?|Alarm is their common effect, a collider. Evidence of one cause can change the inferred probability of the other when the effect is fixed.|bn
 DRILL|CI52|Calculation|Compute a Bernoulli MLE for 9 successes in 12 trials.|p̂=9/12=.75. For a CPT row the denominator is the count matching that row’s parent assignment.|mle
+DRILL|CI53|Calculation|One K-means step: points (1,1),(1,2),(4,4),(5,4), centroids (1,1),(4,4). New centroids?|Assign {(1,1),(1,2)} and {(4,4),(5,4)}. New means (1,1.5) and (4.5,4). WCSS = 4×0.25 = 1.|kmeans
+DRILL|CI53|Calculation|Q(s,a)=2, α=0.3, γ=0.8, r=−1, next-state Q values 2 and 5. Updated Q?|Target −1+0.8×5=3, TD error 1, new Q = 2+0.3×1 = 2.3.|qlearning
+DRILL|CI53|Calculation|AdaBoost: 2 of 8 equal-weight samples misclassified. ε and α?|ε=0.25, α=½ ln(0.75/0.25)=½ ln 3 = 0.549. After normalising: wrong 0.25 each, correct 1/12 each.|adaboost
+DRILL|CI53|MCQ|Single linkage merges two clusters using (A) the largest pairwise distance, (B) the smallest pairwise distance, or (C) the centroid distance.|B. Single = nearest pair (min). Complete = farthest pair (max). Centroid/average are other linkages.|hierarchical
+DRILL|CI53|Calculation|TP=40, FN=10, FP=5, TN=45. Precision, recall, F1?|Precision 40/45=0.889, recall 40/50=0.80, F1=80/95=0.842. Accuracy 0.85, specificity 0.90.|clfmetrics
 DRILL|CI54|Metrics|TP=12, FP=3, FN=8. Compute precision and recall.|Precision=12/15=.8. Recall=12/20=.6. Precision’s denominator is predicted positives, recall’s is actual positives.|evaluation
 DRILL|CI54|Diagnosis|Input distribution changed, while the input-to-outcome relationship may be stable. Name the shift.|Data drift. Concept drift concerns the relationship between features and targets. Inspect fresh labels before reaching a performance conclusion.|mlops
 DRILL|CI54|Release|A candidate model has better offline F1 but exceeds p95 latency in canary. What takes priority?|The serving gate has failed. Hold or roll back, diagnose the latency regression and repeat checks after the fix.|cloud
@@ -40,6 +45,14 @@ S|Agents|Observe after each action. Tree: expand, score, prune. Hub / hierarchy 
 S|Formula|P(H|E) ∝ P(E|H)P(H); factor joint, restrict evidence, multiply, sum hidden, normalize.
 S|MLE|p̂=s/n; μ̂=x̄; σ̂²=Σ(x−x̄)²/n.
 L|Perceive>TELL>ASK>Act
+SHEET|CI53|Machine Learning
+S|Clustering|K-means: assign to nearest, recompute means, repeat. WCSS=Σ‖x−μ‖². Elbow = bend. s=(b−a)/max(a,b).
+S|Linkage|Single=min, complete=max, average=mean. Merge the smallest entry; heights = merge distances.
+S|DBSCAN|Core ≥ MinPts within ε (count itself). Border near a core. Noise otherwise. EM: E responsibilities, M refit π μ Σ.
+S|RL|Q ← Q + α(r + γ max Q′ − Q); terminal target = r. G = Σγᵏr. Passive evaluates, active improves.
+S|Ensembles|Bagging = bootstrap+vote. Forest + random features. AdaBoost α=½ln((1−ε)/ε). GB fits residuals × η.
+S|Metrics|P=TP/(TP+FP), R=TP/(TP+FN), F1=2PR/(P+R). RMSE=√MSE. R²=1−SSE/SST. L1 zeros, L2 shrinks.
+L|Assign>Update means>Converged?>Clusters
 SHEET|CI54|Software Engineering with MLOps
 S|Quality|Reliable, scalable, maintainable, adaptable. Shadow observes; canary serves a small share.
 S|Release|CI checks; CD deploys; CT trains. AWS S3/SageMaker. GCP Storage or BigQuery/Vertex AI.

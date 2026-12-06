@@ -40,7 +40,7 @@ def read_last(code):
             buf = (label, lang, [])
         elif kind == 'TWIST': q['ma']['twists'].append(rest)
         elif kind == 'ENDQ': q = None
-        elif kind in ('DEF', 'SKETCH', 'GRID', 'PT', 'TT', 'TH', 'TR', 'OUT', 'FORMULA', 'END'):
+        elif kind in ('DEF', 'SKETCH', 'GRID', 'PT', 'TT', 'TH', 'TR', 'OUT', 'FORMULA', 'END', 'FIG'):
             q['ma']['parts'].append((kind, rest))
         else:
             raise ValueError(f'{code}.last: {raw[:70]}')

@@ -81,3 +81,18 @@ STRIP|K8s CP|API server · etcd · scheduler · controller manager.
 STRIP|K8s node|kubelet · kube-proxy · container runtime.
 STRIP|Services|ClusterIP (internal) · NodePort · LoadBalancer.
 STRIP|kubectl|apply -f · get pods · describe · scale --replicas=5 · logs · delete.
+
+SUBJECT|CI53|Clustering, reinforcement learning, ensembles and evaluation — every numerical asked in CIE II and the SEE, worked line by line.
+RULE|The Dec 2025 CIE II was 5 numericals + 4 theory parts. Learn the five calculations cold: K-means step, dendrogram, Q-update, forest vote, AdaBoost α.
+RULE|Every numerical = formula line (1M) → table of values → boxed answer → one-line interpretation. Never skip the formula line.
+RULE|Draw a labelled figure whenever you can: dendrogram with heights, scatter with centroids, RL loop, confusion matrix with row/column labels.
+STRIP|K-means|Assign each point to the nearest centroid → new mean per cluster → repeat until no change. SSE = Σ‖x − μ‖².
+STRIP|Linkage|Single = **min**, complete = **max**, average = **mean**. Always merge the **smallest** entry.
+STRIP|DBSCAN|Core: ≥ MinPts within ε (count itself). Border: near a core. Noise: neither.
+STRIP|EM|E: rᵢₖ = πₖNₖ / ΣπⱼNⱼ. M: πₖ = Nₖ/n, μₖ = Σrᵢₖxᵢ / Nₖ.
+STRIP|Q-update|Q ← Q + α[r + γ·max Q(s′,·) − Q]. Terminal → target = r.
+STRIP|TD / return|V ← V + α[r + γV(s′) − V]. G = r₁ + γr₂ + γ²r₃ …
+STRIP|AdaBoost|ε = Σ wrong weights · α = ½ ln((1−ε)/ε) · wrong ×e^α, right ×e^−α, normalise.
+STRIP|Metrics|P = TP/(TP+FP) · R = TP/(TP+FN) · Spec = TN/(TN+FP) · F1 = 2PR/(P+R).
+STRIP|Regression|MAE = mean abs(e) · RMSE = √mean(e²) · R² = 1 − SSE/SST.
+STRIP|Regularise|L1 = λΣ abs(w) → zeros · L2 = λΣw² → shrink · tune λ by k-fold CV.

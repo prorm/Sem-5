@@ -4,13 +4,14 @@ import build_parts as parts
 from sims import sim_html
 import json, re, subprocess
 
-ACCENTS = {'CI51': ('#B45309', '#FFF7ED'), 'CI52': ('#4338CA', '#EEF2FF'), 'CI54': ('#0F766E', '#F0FDFA'),
+ACCENTS = {'CI51': ('#B45309', '#FFF7ED'), 'CI52': ('#4338CA', '#EEF2FF'), 'CI53': ('#1D4ED8', '#EFF6FF'), 'CI54': ('#0F766E', '#F0FDFA'),
            'AL58': ('#7E22CE', '#FAF5FF'), 'CIE554': ('#C2410C', '#FFF1EE'), 'CIAEC59': ('#3F6212', '#F7FEE7')}
-PDF_NAMES = {'CI51': 'CI51_Big_Data_CIE2_Guide.pdf', 'CI52': 'CI52_AI_Agents_CIE2_Guide.pdf',
+PDF_NAMES = {'CI51': 'CI51_Big_Data_CIE2_Guide.pdf', 'CI52': 'CI52_AI_Agents_CIE2_Guide.pdf', 'CI53': 'CI53_Machine_Learning_CIE2_Guide.pdf',
              'CI54': 'CI54_SE_MLOps_CIE2_Guide.pdf', 'AL58': 'AL58_RM_IPR_CIE2_Guide.pdf',
              'CIE554': 'CIE554_Full_Stack_CIE2_Guide.pdf', 'CIAEC59': 'CIAEC59_DevOps_CIE2_Guide.pdf'}
 SIM_OF = {}
-LASTMIN_NAMES = {'CI51': 'CI51_Big_Data_Last_Minute.pdf', 'CI52': 'CI52_AI_Agents_Last_Minute.pdf',
+WORKBOOK_NAMES = {'CI53': 'CI53_Machine_Learning_Numericals_Workbook.pdf'}
+LASTMIN_NAMES = {'CI51': 'CI51_Big_Data_Last_Minute.pdf', 'CI52': 'CI52_AI_Agents_Last_Minute.pdf', 'CI53': 'CI53_Machine_Learning_Last_Minute.pdf',
                  'CI54': 'CI54_SE_MLOps_Last_Minute.pdf', 'AL58': 'AL58_RM_IPR_Last_Minute.pdf',
                  'CIE554': 'CIE554_Full_Stack_Last_Minute.pdf', 'CIAEC59': 'CIAEC59_DevOps_Last_Minute.pdf'}
 
@@ -275,6 +276,10 @@ def master_answer(code, ma, tex):
         elif kind == 'FORMULA':
             t, fb = body.split('|', 1)
             out.append(f'<div class="formula" title="{esc(fb, quote=True)}">{tex[t]}</div>')
+        elif kind == 'FIG':
+            from ml_figs import figure
+            fkind, spec, cap = body.split('|', 2)
+            out.append(figure(fkind, spec, cap))
         elif kind == 'END':
             out.append(f'<p class="ma-end">{md(body)}</p>')
     flush()
@@ -550,6 +555,9 @@ def subject_section(code, sp):
             f'<div><strong>Exam readiness</strong><p class="ready-text">0 of {len(sp["topics"])} topics locked</p><div class="bar"><i></i></div></div></div></header>'
             f'<a class="lm-banner lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}"><span class="bolt">⚡</span><span><strong>Exam in a few hours?</strong> '
             f'Download the Last-Minute PDF — only the most-asked questions with model answers to learn by heart.</span><span class="go">Download</span></a>'
+            + (f'<a class="lm-banner" href="pdfs/{WORKBOOK_NAMES[code]}" download><span class="bolt">✎</span><span><strong>Numericals workbook.</strong> '
+               'Step recipes, worked examples and past-paper practice with answers for every calculation.</span><span class="go">Download</span></a>' if code in WORKBOOK_NAMES else '')
+            + 
             f'<aside class="assurance"><strong>Breathe. Everything is here.</strong> Every 2024-syllabus topic for Units 3–5, every past-paper question pattern '
             f'and a full-marks answer for each topic. Close every other tab. Start with the ★★★ list.</aside>'
             f'<nav class="tabs" role="tablist" aria-label="{code} sections">{tabs}<span class="tab-ink" aria-hidden="true"></span></nav>'
@@ -566,7 +574,9 @@ def home_card(code, sp):
             f'<p class="sc-must"><span class="must-left" data-must-left="{code}">{len(sp["must"])}</span> ★★★ must-know topics left · {len(sp["topics"])} topics · {sp["cards"]} flashcards</p>'
             f'<div class="sc-actions"><a class="btn primary" href="#/{code}/plan">Open study guide</a>'
             f'<a class="btn pdf-link" href="pdfs/{PDF_NAMES[code]}" download data-code="{code}">Full guide PDF</a></div>'
-            f'<a class="btn quick lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}">⚡ Last-minute PDF · most-asked Qs</a></article>')
+            f'<a class="btn quick lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}">⚡ Last-minute PDF · most-asked Qs</a>'
+            + (f'<a class="btn quick" href="pdfs/{WORKBOOK_NAMES[code]}" download>✎ Numericals workbook PDF · recipes + practice</a>' if code in WORKBOOK_NAMES else '')
+            + '</article>')
 
 # ------------------------------------------------------------------ print edition (one subject)
 def print_document(code, sp, css):

@@ -1,0 +1,429 @@
+# CI53 · detailed last-minute answers. Q|stars|seen-in|unit|marks|question, then master-answer parts, ENDQ.
+# FIG|kind|spec|caption renders an exam figure from ml_figs.py (dendro, scatter, line, curve).
+
+Q|★★★|Dec 2025 CIE Q1a · class notes · slides p.10 · Jan 2026 CY SEE Q10a|U3|6M|Apply K-means (K = 2) to P1(1,2), P2(2,3), P3(3,4), P4(6,5), P5(7,8), P6(8,9) with initial centroids P1 and P4. Show one full iteration and the SSE.
+DEF|**K-means** is an unsupervised, **partitional**, **hard** clustering algorithm that minimises the **within-cluster sum of squares** (WCSS / SSE). Each cluster is represented by its **centroid**, the mean of its points. Loop: **assign each point to the nearest centroid → recompute the means → repeat until nothing changes**.
+FORMULA|d(p,c)=\sqrt{(x_p-x_c)^2+(y_p-y_c)^2}\qquad \mu_k=\frac{1}{\lvert C_k\rvert}\sum_{x\in C_k}x|Euclidean distance and centroid
+PT|1|Initialise|K = 2, **C1 = P1 = (1,2)**, **C2 = P4 = (6,5)**. Use Euclidean distance.
+TT|**Iteration 1 · distance table [2M]**
+TH|Point|d to C1 (1,2)|d to C2 (6,5)|Nearest
+TR|P1 (1,2)|0|√(25+9) = 5.83|**C1**
+TR|P2 (2,3)|√(1+1) = 1.41|√(16+4) = 4.47|**C1**
+TR|P3 (3,4)|√(4+4) = 2.83|√(9+1) = 3.16|**C1**
+TR|P4 (6,5)|√(25+9) = 5.83|0|**C2**
+TR|P5 (7,8)|√(36+36) = 8.49|√(1+9) = 3.16|**C2**
+TR|P6 (8,9)|√(49+49) = 9.90|√(4+16) = 4.47|**C2**
+PT|1|Clusters|**C1 = {P1, P2, P3}**, **C2 = {P4, P5, P6}**. (P3 is the closest call: 2.83 vs 3.16.)
+PT|1|Update centroids|C1 = ((1+2+3)/3, (2+3+4)/3) = **(2, 3)**. C2 = ((6+7+8)/3, (5+8+9)/3) = **(7, 7.33)**.
+FIG|scatter|pts=P1:1:2:0,P2:2:3:0,P3:3:4:0,P4:6:5:1,P5:7:8:1,P6:8:9:1;cen=C1:2:3:0,C2:7:7.33:1;links=1;moved=1:2:2:3:0,6:5:7:7.33:1;title=Iteration 1: centroids move from P1 and P4 to the cluster means|Dashed arrows show each centroid moving to the mean of its cluster
+PT|1|Check convergence|With (2,3) and (7,7.33) every point keeps its cluster (e.g. P3: 1.41 vs 5.21, P4: 4.47 vs 2.54), so **K-means has converged**.
+END|**SSE [1M]:** squared distances to the final centroids. Cluster 1: P1 2, P2 0, P3 2 → 4. Cluster 2: P4 6.44, P5 0.44, P6 3.78 → 10.67. **SSE = 4 + 10.67 = 14.67.** Final clusters {P1,P2,P3} and {P4,P5,P6}.
+TWIST|**Only squared distances asked?** Skip the square roots: the nearest centroid is the same.
+TWIST|**“Iterate until convergence”:** repeat the table with the new centroids and stop when no point changes cluster; say so explicitly.
+TWIST|**Tie?** State a rule (e.g. “assign to the lower-numbered cluster”) and apply it consistently.
+TWIST|**K = 3 on the same data:** clusters {P1,P2}, {P3,P4}, {P5,P6} with SSE 7. SSE falls as K rises, which is the idea behind the elbow method.
+ENDQ
+
+Q|★★★|May 2023 SEE Q7a · July 2023 Q5a · July 2024 BA Q6a · Sept 2025 Q7a & Q8a|U3|10M|Cluster A1(2,10), A2(2,5), A3(8,4), A4(5,8), A5(7,5), A6(6,4), A7(1,2), A8(4,9) into 3 clusters with K-means. Initial centroids are A1, A4 and A7. Use Euclidean distance.
+DEF|This is the most-repeated K-means numerical in the archive. Work it as a **loop of tables**: for each iteration write the distance to **C1, C2, C3**, pick the minimum, then recompute the three means. Stop when an iteration produces **no change in membership**.
+TT|**Iteration 1 · C1 = A1(2,10), C2 = A4(5,8), C3 = A7(1,2) [3M]**
+TH|Point|d to C1|d to C2|d to C3|Cluster
+TR|A1 (2,10)|0|3.61|8.06|C1
+TR|A2 (2,5)|5.00|4.24|**3.16**|C3
+TR|A3 (8,4)|8.49|**5.00**|7.28|C2
+TR|A4 (5,8)|3.61|**0**|7.21|C2
+TR|A5 (7,5)|7.07|**3.61**|6.71|C2
+TR|A6 (6,4)|7.21|**4.12**|5.39|C2
+TR|A7 (1,2)|8.06|7.21|**0**|C3
+TR|A8 (4,9)|2.24|**1.41**|7.62|C2
+PT|1|New centroids after iteration 1|C1 = {A1} → **(2, 10)**. C2 = {A3,A4,A5,A6,A8} → ((8+5+7+6+4)/5, (4+8+5+4+9)/5) = **(6, 6)**. C3 = {A2,A7} → **(1.5, 3.5)**.
+TT|**Iteration 2 · C1 = (2,10), C2 = (6,6), C3 = (1.5,3.5) [2M]**
+TH|Point|d to C1|d to C2|d to C3|Cluster
+TR|A1|0|5.66|6.52|C1
+TR|A2|5.00|4.12|**1.58**|C3
+TR|A3|8.49|**2.83**|6.52|C2
+TR|A4|3.61|**2.24**|5.70|C2
+TR|A5|7.07|**1.41**|5.70|C2
+TR|A6|7.21|**2.00**|4.53|C2
+TR|A7|8.06|6.40|**1.58**|C3
+TR|A8|**2.24**|3.61|6.04|C1 ← moved
+PT|1|New centroids after iteration 2|C1 = {A1,A8} → **(3, 9.5)**. C2 = {A3,A4,A5,A6} → **(6.5, 5.25)**. C3 = {A2,A7} → **(1.5, 3.5)**.
+PT|1|Iteration 3|A4 is now closer to C1 (2.50) than to C2 (3.13), so **A4 moves to C1**. C1 = {A1,A4,A8} → **(3.67, 9)**, C2 = {A3,A5,A6} → **(7, 4.33)**, C3 = {A2,A7} → (1.5, 3.5).
+PT|1|Iteration 4|Recomputing distances moves no point, so the algorithm **has converged**.
+FIG|scatter|pts=A1:2:10:0,A2:2:5:2,A3:8:4:1,A4:5:8:0,A5:7:5:1,A6:6:4:1,A7:1:2:2,A8:4:9:0;cen=C1:3.67:9:0,C2:7:4.33:1,C3:1.5:3.5:2;links=1;title=Final clusters after convergence|Final centroids C1(3.67, 9), C2(7, 4.33), C3(1.5, 3.5)
+END|**Final answer [1M]:** **Cluster 1 = {A1, A4, A8}**, **Cluster 2 = {A3, A5, A6}**, **Cluster 3 = {A2, A7}**. SSE fell 37 → 23.25 → 14.33 across the iterations.
+TWIST|**“Show only the centres after the first round”** (July 2024 BA): (2,10), (6,6), (1.5,3.5).
+TWIST|**Manhattan distance instead** (July 2025 BA, initial A1(4,6), A2(2,5), A3(9,3)): use |Δx|+|Δy|; for ties write the rule you used.
+TWIST|**Squared-distance table for iteration 1:** A2 (25,18,10), A3 (72,25,53), A5 (50,13,45), A6 (52,17,29), A8 (5,2,58).
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q2b · Jan 2026 SEE Q5a · July 2025 SEE Q6c · class notes|U3|6M|Apply agglomerative hierarchical clustering with single linkage to the distance matrix AB=2, AC=6, AD=10, BC=5, BD=9, CD=4, and draw the dendrogram.
+DEF|**Agglomerative (bottom-up) hierarchical clustering** starts with every point as its own cluster and repeatedly **merges the two closest clusters** until one remains. **Single linkage** defines the distance between two clusters as the **minimum** distance between any pair of their members (nearest neighbour).
+FORMULA|d_{\text{single}}(C_i,C_j)=\min_{a\in C_i,\;b\in C_j} d(a,b)|Single-linkage cluster distance
+TH|Step|Current matrix (smallest in bold)|Merge|Height
+TR|1|AB **2**, AC 6, AD 10, BC 5, BD 9, CD 4|**{A,B}**|2
+TR|2|AB–C = min(6,5) = 5, AB–D = min(10,9) = 9, C–D = **4**|**{C,D}**|4
+TR|3|AB–CD = min(5, 9) = **5**|**{A,B,C,D}**|5
+PT|2|Update the matrix after each merge|After merging A and B: d(AB,C) = min(d(A,C), d(B,C)) = **5**, d(AB,D) = min(10, 9) = **9**. After merging C and D: d(AB,CD) = min(5, 9) = **5**.
+FIG|dendro|leaves=A,B,C,D;merges=A+B@2/C+D@4/AB+CD@5;cut=4.5;title=Single-linkage dendrogram|Bar heights are the merge distances 2, 4 and 5; numbers in circles give the merge order
+PT|2|Draw and read the dendrogram|Leaves A, B, C, D on the x-axis, merge distance on the y-axis, bars at **2, 4 and 5**. A cut at height 4.5 crosses two vertical lines, giving **{A,B}** and **{C,D}**.
+END|**Conclusion [2M]:** merge order AB (2) → CD (4) → ABCD (5). Single linkage uses the closest pair, so it can produce long **chains**; complete linkage would give a tighter tree.
+TWIST|**Complete linkage, same matrix:** AB at 2, CD at 4, AB–CD at max(6,10,5,9) = **10**.
+TWIST|**Average linkage:** last merge at (6+10+5+9)/4 = **7.5**.
+TWIST|**Five points (July 2025 SEE, AB 2, AC 6, AD 10, AE 9, BC 5, BD 9, BE 8, CD 4, CE 5, DE 3):** single → AB 2, DE 3, C–DE 4, AB–CDE 5. Complete → AB 2, DE 3, C–DE 5, AB–CDE 10.
+TWIST|**“First two iterations only”** (Jan 2026 SEE Q5a): stop after the second merge and show the updated matrix.
+ENDQ
+
+Q|★★★|May 2023 SEE Q8a · Aug 2024 Q7b · Sept 2025 Q7b · July 2024 CY Q10c (complete)|U3|8M|Using AGNES, cluster A(1,1), B(1.5,1.5), C(5,5), D(3,4), E(4,4), F(3,3.5) with Euclidean distance. Draw the dendrogram.
+DEF|**AGNES (AGglomerative NESting)** is bottom-up hierarchical clustering. First build the **pairwise Euclidean distance matrix**, then repeatedly merge the closest pair of clusters (single linkage unless told otherwise) and record the merge height.
+TT|**Distance matrix (2 decimals) [2M]**
+TH| |A|B|C|D|E|F
+TR|A|0|0.71|5.66|3.61|4.24|3.20
+TR|B|0.71|0|4.95|2.92|3.54|2.50
+TR|C|5.66|4.95|0|2.24|1.41|2.50
+TR|D|3.61|2.92|2.24|0|1.00|**0.50**
+TR|E|4.24|3.54|1.41|1.00|0|1.12
+TR|F|3.20|2.50|2.50|**0.50**|1.12|0
+TH|Step|Closest pair (single linkage)|Distance|Clusters after merge
+TR|1|D–F|**0.50**|{D,F}, A, B, C, E
+TR|2|A–B|**0.71**|{A,B}, {D,F}, C, E
+TR|3|E–{D,F} = min(1.00, 1.12)|**1.00**|{D,E,F}, {A,B}, C
+TR|4|C–{D,E,F} = min(2.24, 1.41, 2.50)|**1.41**|{C,D,E,F}, {A,B}
+TR|5|{A,B}–{C,D,E,F} = min of all cross pairs = B–F|**2.50**|one cluster
+PT|1|Compute distances|e.g. d(A,B) = √(0.5² + 0.5²) = 0.71; d(D,F) = √(0 + 0.5²) = 0.50; d(C,E) = √(1 + 1) = 1.41.
+FIG|dendro|leaves=A,B,C,D,E,F;merges=D+F@0.5/A+B@0.71/E+DF@1/C+EDF@1.41/AB+CEDF@2.5;cut=2;title=AGNES · single linkage|Merge heights 0.50, 0.71, 1.00, 1.41, 2.50
+PT|2|Clustering hierarchy in X–Y space|Draw the six points and nest loops: DF inside DEF inside CDEF; AB separately. A cut at height 2 gives **{A,B}** and **{C,D,E,F}**.
+END|**Result [1M]:** merge order DF → AB → E → C → all. The low-left pair {A,B} joins last at 2.50.
+TWIST|**Complete linkage on the same points:** DF 0.50, AB 0.71, E–DF max(1.00,1.12) = **1.12**, C–DEF max(2.24,1.41,2.50) = **2.50**, AB–CDEF = max distance A–C = **5.66**.
+TWIST|**DIANA (divisive) instead:** start with one cluster; the point with the largest average dissimilarity starts a splinter group; move points that are on average closer to the splinter group; then split the cluster with the largest diameter next.
+ENDQ
+
+Q|★★|Jan 2026 SEE Q6b · Backlog 2025 Q7c · July 2024 Q7c|U3|6M|Perform agglomerative clustering with complete linkage on AB=4, AC=7, AD=10, BC=6, BD=11, CD=5 and draw the dendrogram.
+DEF|**Complete linkage** (farthest neighbour) measures the distance between two clusters as the **maximum** distance between any pair of their members, but still **merges the pair of clusters with the smallest such value**. It produces **compact, spherical** clusters and is less sensitive to chaining and outliers.
+FORMULA|d_{\text{complete}}(C_i,C_j)=\max_{a\in C_i,\;b\in C_j} d(a,b)|Complete-linkage cluster distance
+TH|Step|Matrix entries|Merge|Height
+TR|1|AB **4**, AC 7, AD 10, BC 6, BD 11, CD 5|{A,B}|4
+TR|2|AB–C = max(7,6) = 7, AB–D = max(10,11) = 11, C–D = **5**|{C,D}|5
+TR|3|AB–CD = max(7, 11) = **11**|{A,B,C,D}|11
+FIG|dendro|leaves=A,B,C,D;merges=A+B@4/C+D@5/AB+CD@11;title=Complete-linkage dendrogram|Heights 4, 5 and 11
+PT|2|Common mistake|Do **not** merge using the largest number. Update with **max**, then pick the **smallest** entry of the updated table.
+END|**Conclusion [2M]:** AB (4) → CD (5) → ABCD (11). Single linkage on the same matrix would join AB–CD at only 6, showing how complete linkage keeps groups apart.
+TWIST|**Proximity matrix P1–P5 (Backlog 2025):** complete → P2P5 0.11, P1P4 0.14, P3–P2P5 0.22, all 0.39. Single → 0.11, 0.14, 0.15, 0.15.
+TWIST|**Similarity matrix instead of distance (July 2024):** merge the **largest** similarity first; single link uses the max similarity between members, complete link the min.
+TWIST|**DIANA on the 5×5 matrix a–e (Sept 2025):** average dissimilarities a 7.25, b 7.75, c 5.25, d 7.0, e 7.75 → b starts the splinter group; d is closer to it (gain 2.67) → split **{b,d} | {a,c,e}**; next split {a} | {c,e}.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q5c · Dec 2025 CIE Q3b · Feb 2025 Backlog Q10c · Backlog 2025 Q8b|U3|5M|Given (1,1), (2,1), (2,2), (8,8), (8,9), (25,80) with ε = 1.5 and MinPts = 2, find the core, border and noise points using DBSCAN.
+DEF|**DBSCAN** (Density-Based Spatial Clustering of Applications with Noise) groups points in **dense regions**. **Core** point: at least **MinPts** points (counting itself) within distance **ε**. **Border** point: fewer than MinPts neighbours but **within ε of a core point**. **Noise**: neither.
+PT|1|Pairwise distances ≤ ε|d(P1,P2) = 1, d(P1,P3) = 1.414, d(P2,P3) = 1, d(P4,P5) = 1. Every other pair is far apart (e.g. P3–P4 ≈ 8.49, P6 is ≈ 72+ away).
+TH|Point|ε-neighbourhood (ε = 1.5)|Count|Label
+TR|P1 (1,1)|P1, P2, P3|3 ≥ 2|**Core**
+TR|P2 (2,1)|P1, P2, P3|3|**Core**
+TR|P3 (2,2)|P1, P2, P3|3|**Core**
+TR|P4 (8,8)|P4, P5|2|**Core**
+TR|P5 (8,9)|P4, P5|2|**Core**
+TR|P6 (25,80)|P6|1|**Noise**
+FIG|scatter|pts=P1:1:1:0,P2:2:1:0,P3:2:2:0,P4:8:8:1,P5:8:9:1;eps=1.5;core=P1,P2,P3,P4,P5;title=P6 (25, 80) lies far off-chart and is noise|Dashed regions are the ε = 1.5 neighbourhoods of the core points
+PT|1|Form clusters|Connect core points within ε: **Cluster 1 = {P1, P2, P3}**, **Cluster 2 = {P4, P5}**. **Border points: none.** **Noise: P6.**
+PT|1|State the convention|“Neighbourhood includes the point itself and uses d ≤ ε.” If the paper excludes the point, P4 and P5 would have 1 neighbour each and become noise; write whichever rule you use.
+END|**Why DBSCAN [1M]:** it found **2 clusters without being given K** and isolated the outlier P6, which K-means would have forced into a cluster.
+FIG|line|pts=A:0:border,B:1:core,C:2:core,D:3:border,E:9:noise;eps=1;title=All three labels: ε = 1, MinPts = 3|Use this 1-D example when you need to show a border point
+TWIST|**Mock (ε = 2, MinPts = 3, points 0, 1, 2, 4, 12):** core 0, 1, 2; border 4; noise 12; one cluster {0,1,2,4}.
+TWIST|**“Explain the algorithm”:** 1 label points, 2 connect core points within ε into clusters, 3 attach border points to a nearby core’s cluster, 4 leave noise unassigned.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3b · Jan 2026 SEE Q6a · Feb 2024 SEE Q9b|U3|5M|Compare K-means, hierarchical clustering and DBSCAN in terms of input parameters, cluster shape, handling of noise and time complexity.
+DEF|The three families group points in different ways: **K-means** by distance to **centroids** (partitioning), **hierarchical** by building a **tree of merges** (dendrogram), and **DBSCAN** by **density** of neighbourhoods.
+TH|Criterion|K-means|Hierarchical (agglomerative)|DBSCAN
+TR|Input parameters|K (number of clusters), initial centroids|Distance measure + linkage; cut height or K chosen afterwards|ε (radius) and MinPts
+TR|Cluster shape|Compact, roughly spherical, similar size|Depends on linkage: single → chains, complete → compact|Arbitrary shapes, any number of clusters
+TR|Noise / outliers|Every point assigned; outliers pull centroids|No explicit noise; outliers merge late|Explicit **noise** label
+TR|Assignment|Hard|Hard, nested|Hard; noise unassigned
+TR|Time complexity|≈ O(n·K·d·I), fast|O(n²) memory; O(n²)–O(n³) time|O(n²) naive, ≈ O(n log n) with an index
+TR|Weakness|Needs K, sensitive to initialisation|Merges cannot be undone; slow for large n|Varying densities, high dimensions, parameter choice
+PT|2|When to choose each|K-means for large data with compact clusters and known K; hierarchical when you want a **taxonomy** or do not know K; DBSCAN for **irregular shapes and noisy data** (e.g. GPS hotspots).
+END|**One-line summary [1M]:** K-means = centroids, hierarchical = tree, DBSCAN = density; only DBSCAN labels noise and only K-means needs K in advance.
+TWIST|**“K-means vs GMM”:** hard vs soft assignment, spherical vs elliptical, centroids vs (π, μ, Σ), distance vs probability.
+TWIST|**“Hard vs soft clustering”:** hard puts each point in exactly one cluster (K-means); soft gives membership probabilities (GMM / fuzzy).
+ENDQ
+
+Q|★★|ISE July 2024 Q8a · ISE June 2026 Q7c · Jan 2026 CSE Q7c · Feb 2025 Backlog Q9c, Q10b|U3|6M|Explain the elbow method for choosing K and the silhouette coefficient for judging cluster quality.
+DEF|K-means needs **K** in advance. The **elbow method** picks K from the WCSS-versus-K curve; the **silhouette coefficient** scores how well each point sits in its cluster compared with the nearest other cluster.
+PT|1|Elbow steps|Run K-means for K = 1, 2, 3, …; compute **WCSS = Σ‖x − μₖ‖²** each time; plot WCSS against K.
+PT|1|Read the elbow|WCSS always decreases as K increases (K = n gives 0). Choose the K where the curve **bends** and further increases give only small drops.
+TH|K|1|2|3|4|5
+TR|SSE (course)|80.33|14.67|7.00|2.00|1.00
+FIG|curve|x=1,2,3,4,5;y=80.33,14.67,7,2,1;xlab=Number of clusters K;ylab=SSE (WCSS);mark=3;title=Elbow plot from the course slides|The course reads the elbow at K = 3; after it each extra cluster saves at most 5
+FORMULA|s(i)=\frac{b(i)-a(i)}{\max\{a(i),b(i)\}}|Silhouette coefficient
+PT|1|Silhouette definition|**a(i)** = average distance from i to the other points in its cluster (**cohesion**); **b(i)** = smallest average distance from i to the points of another cluster (**separation**). s ∈ [−1, 1].
+PT|1|Interpret|s ≈ 1: well clustered. s ≈ 0: on a boundary. s < 0: probably in the wrong cluster. Average s over points; a **silhouette plot** with bars of different widths/lengths or near 0 shows a **suboptimal** clustering.
+PT|1|Numerical|Clusters {0, 2} and {8, 10} on a line. Point 0: a = 2, b = (8+10)/2 = 9, s = 7/9 = **0.778**. Point 2: a = 2, b = (6+8)/2 = 7, s = 5/7 = **0.714**. Mean ≈ **0.746** → good clustering.
+END|**Limitation [1M]:** the elbow can be ambiguous (here K = 2 has the sharpest bend; the course chooses 3). Back it with silhouette scores or domain sense.
+TWIST|**Generic data (120, 52, 20, 17, 15):** drops 68, 32, 3, 2 → elbow at **K = 3**.
+TWIST|**K-means++:** pick the first centre at random, then each next centre with probability ∝ D(x)² (squared distance to the nearest chosen centre), spreading the initial centres apart.
+ENDQ
+
+Q|★★|Jan 2026 SEE Q5b, Q6c · ISE June 2026 Q8c · CSE Jan 2026 Q8b · Jan 2015 Q8a|U3|6M|Explain the Expectation–Maximization (EM) algorithm for Gaussian mixture models. Describe the E-step and M-step and state its limitations.
+DEF|A **Gaussian mixture model (GMM)** assumes the data come from **K Gaussian components**, each with a **mixing weight πₖ**, **mean μₖ** and **covariance Σₖ**. Which component produced each point is **hidden (latent)**, so the parameters are fitted by **EM**, which alternates between soft assignment and re-estimation.
+FORMULA|p(x)=\sum_{k=1}^{K}\pi_k\,\mathcal N(x\mid\mu_k,\Sigma_k),\qquad \sum_k\pi_k=1|Gaussian mixture density
+PT|1|Initialise|Choose K and starting π, μ, Σ (e.g. from K-means).
+PT|2|E-step (Expectation)|For every point compute its **responsibility** rᵢₖ = πₖN(xᵢ|μₖ,Σₖ) / Σⱼ πⱼN(xᵢ|μⱼ,Σⱼ): the posterior probability (Bayes’ rule) that component k generated xᵢ. Each row sums to 1.
+PT|1|M-step (Maximisation)|Use responsibilities as soft counts: **Nₖ = Σᵢ rᵢₖ**, **πₖ = Nₖ/n**, **μₖ = Σᵢ rᵢₖxᵢ / Nₖ**, Σₖ = Σᵢ rᵢₖ(xᵢ−μₖ)(xᵢ−μₖ)ᵀ / Nₖ. Repeat E and M until the log-likelihood stops improving (it never decreases).
+TH|x|π₁N₁(x)|π₂N₂(x)|r₁|r₂
+TR|0|0.18|0.02|0.18/0.20 = **0.90**|0.10
+TR|4|0.06|0.14|0.06/0.20 = **0.30**|0.70
+PT|1|Worked M-step|N₁ = 1.2, N₂ = 0.8 → π₁ = 0.6, π₂ = 0.4. μ₁ = (0.9·0 + 0.3·4)/1.2 = **1**; μ₂ = (0.1·0 + 0.7·4)/0.8 = **3.5**. σ₁² = 3, σ₂² = 1.75.
+END|**Limitations [1M]:** K must be chosen; converges to a **local** maximum and depends on **initialisation**; a component can collapse onto one point (singular covariance); slower than K-means; assumes Gaussian-shaped clusters. Use several restarts and covariance regularisation.
+TWIST|**“Why is plain maximum likelihood not used directly?”** The log of a sum of Gaussians has no closed-form maximum and can blow up when a component sits on a single point; EM handles the hidden assignment iteratively.
+TWIST|**K-means is a special case:** hard responsibilities (0/1) and equal spherical covariances turn EM into K-means.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q2a · course practice problem (Dr A N Ramya Shree) · Feb 2024 SEE Q9b|U4|5M|States S1–S3, actions a1, a2, α = 0.5, γ = 0.9. Rewards R(S1) = (3, 6), R(S2) = (4, 5), R(S3) = (0, 2); Q-table S1 = (2, 4), S2 = (3, 5), S3 = (1, 2). For the experience (S1, a2, 6, S2) compute the updated Q-value.
+DEF|**Q-learning** is a **model-free, off-policy** RL algorithm. Q(s,a) estimates the long-term discounted return of taking action a in state s and then acting optimally. Each experience (s, a, r, s′) updates **only that one cell** toward the target **r + γ·maxₐ′ Q(s′,a′)**.
+FORMULA|Q(s,a)\leftarrow Q(s,a)+\alpha\left[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\right]|Q-learning update rule
+PT|1|Read the values|Current Q(S1,a2) = **4**; reward R(S1,a2) = **6**; next state S2; α = 0.5; γ = 0.9.
+PT|1|Best next value|maxₐ′ Q(S2,a′) = max(Q(S2,a1), Q(S2,a2)) = max(3, 5) = **5**.
+PT|1|Target and TD error|Target = 6 + 0.9 × 5 = **10.5**. TD error = 10.5 − 4 = **6.5**.
+PT|1|Update|Q(S1,a2) = 4 + 0.5 × 6.5 = **7.25**.
+TH|State|a1|a2
+TR|S1|2|4 → **7.25**
+TR|S2|3|5
+TR|S3|1|2
+END|**Updated Q-table [1M]:** only Q(S1,a2) changes, from 4 to **7.25**. The greedy policy in S1 is now a2.
+TWIST|**Dec 2025 CIE Q2a:** Q = 1.5, α = 0.4, γ = 0.9, r = 3, max Q(s′) = 5 → target 7.5, TD error 6, **new Q = 3.9**.
+TWIST|**Second worked sheet (α = 0.4, γ = 0.8, Q S1 (1,3), S2 (4,2), S3 (0,1)):** (S2, a1, 4, S3) → 4 + 0.4[4 + 0.8 × 1 − 4] = **4.32**. (S1, a2, 5, S2) from the original table → 3 + 0.4[5 + 0.8 × 4 − 3] = **5.08**; if applied after the first update, max Q(S2) = 4.32 → **5.18**. Say which table you use.
+TWIST|**Terminal next state:** target = r only (no γ·max term).
+TWIST|**α = 0 or γ = 0:** α = 0 leaves Q unchanged; γ = 0 makes the target just r.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3c · Jan 2026 SEE Q8b|U4|5M|Illustrate reinforcement learning using Tic-Tac-Toe: identify agent, environment, states, actions, rewards and the learning objective.
+DEF|Tic-Tac-Toe is a classic RL example: a small board game where the reward (win/draw/loss) arrives only **at the end**, so the agent must learn from **delayed reward** which earlier moves lead to winning.
+SKETCH|Agent (X player);Chooses move (ε-greedy);Environment (board + opponent);Reward +1/0/−1 and next board;Update V(s) or Q(s,a)|0>1,1>2,2>3,3>4,4>0|Draw the loop; label “self-play over many episodes”.
+TH|RL element|Tic-Tac-Toe
+TR|Agent|The learning player (X)
+TR|Environment|3×3 board, game rules and the opponent (or self-play copy)
+TR|State|Current board configuration (+ whose turn); empty board = start, win/draw/full = terminal
+TR|Action|Place X in any empty square
+TR|Reward|**+1 win, 0 draw, −1 loss**, 0 for intermediate moves
+TR|Policy|Which square to play for each board; ε-greedy over values
+TR|Objective|Maximise expected return, i.e. the probability of winning
+PT|1|How it learns|Keep V(s) ≈ chance of winning from each board. Play many games; usually pick the move to the highest-valued board (**exploit**), sometimes a random move (**explore**).
+PT|1|TD update|After each move: **V(s) ← V(s) + α[r + γV(s′) − V(s)]**. The final reward flows back to earlier boards over many games (credit assignment).
+END|**Outcome [1M]:** the agent learns centre-first, blocking two-in-a-rows and forks; with optimal play it never loses (optimal vs optimal = draw). Rotations and reflections of the board share values to **generalise**.
+TWIST|**“Learn V or Q?”** V(s) over boards (afterstates) is the textbook method; Q(s,a) works too.
+TWIST|**Example move:** two X’s in a row with the third square empty → taking it gives +1 immediately, so that move’s value rises.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q1b · Jan 2026 SEE Q7c|U4|3M|Differentiate passive and active reinforcement learning.
+DEF|In **passive RL** the agent’s **policy is fixed**; it only **evaluates** how good each state is. In **active RL** the agent **chooses its own actions**, learning which policy is best.
+TH|Aspect|Passive RL|Active RL
+TR|Policy|Fixed, given π|Learned and improved
+TR|Agent’s job|Follow π and learn Vπ(s)|Choose actions, learn Q or V, improve π
+TR|Goal|Policy **evaluation**|Find the **optimal policy** π⋆
+TR|Exploration|Not needed|Essential: exploration vs exploitation (ε-greedy)
+TR|Methods|Direct utility estimation, ADP, **TD learning**|**Q-learning**, SARSA, policy search
+TR|Analogy|Passenger on a fixed bus route|Driver choosing the route
+FORMULA|\text{TD: }V(s)\leftarrow V(s)+\alpha[r+\gamma V(s')-V(s)]\qquad \text{Q: }Q(s,a)\leftarrow Q(s,a)+\alpha[r+\gamma\max Q(s',a')-Q(s,a)]|Passive TD vs active Q-learning update
+END|**Mark split [3M]:** policy fixed vs learned [1], evaluate Vπ vs maximise return [1], no exploration vs exploration–exploitation [1].
+TWIST|**TD numerical:** V(s) = 2, r = 1, γ = 0.9, V(s′) = 4, α = 0.25 → target 4.6 → **V(s) = 2.65**.
+ENDQ
+
+Q|★★★|Jan 2026 SEE Q7a, Q8a · April 2024 Q10a · Feb 2024 Q10b · Feb 2025 SEE Q9a|U4|6M|Explain the reinforcement-learning paradigm and its elements with a neat diagram. How does RL differ from supervised and unsupervised learning?
+DEF|**Reinforcement learning** is learning by **interaction**: an **agent** takes actions in an **environment**, receives **rewards** and learns a **policy** that maximises the **cumulative discounted reward** (return). There are no labelled answers, only (often delayed) reward signals.
+SKETCH|Agent;Action aₜ;Environment;Reward rₜ₊₁;State sₜ₊₁|0>1,1>2,2>3,2>4,3>0,4>0|Draw agent and environment as boxes; action goes right, reward and next state come back.
+PT|1|Elements|**Agent** (learner), **environment**, **state s**, **action a**, **reward r** (immediate feedback), **policy π** (state → action), **value functions V(s), Q(s,a)** (long-term return), optional **model** (predicts next state and reward).
+FORMULA|G_t=r_{t+1}+\gamma r_{t+2}+\gamma^2 r_{t+3}+\cdots,\qquad 0\le\gamma\le 1|Return with discount factor
+PT|1|MDP formulation|⟨S, A, P(s′|s,a), R, γ⟩ with the **Markov property**: the next state and reward depend only on the current state and action.
+TH|Aspect|Supervised|Unsupervised|Reinforcement
+TR|Data|Labelled (x, y)|Unlabelled x|Experience (s, a, r, s′)
+TR|Feedback|Correct answer each time|None|Scalar reward, often delayed
+TR|Goal|Predict labels|Find structure|Maximise cumulative reward
+TR|Example|Spam classifier|Customer segments|Game-playing agent, robot
+PT|2|Special issues of RL|**Delayed reward** (temporal credit assignment), **exploration vs exploitation**, **partially observable** states, **life-long learning** across related tasks.
+END|**Example [1M]:** a robot vacuum: state = position and dirt map, actions = moves, reward +1 per cleaned cell, −10 for hitting stairs.
+TWIST|**Return numerical:** rewards −1 then +10 with γ = 0.8 → G = −1 + 8 = **7**; with γ = 0.4 → G = **3**.
+TWIST|**Limitations (Jan 2026 Q8a):** sample inefficiency, reward design, unsafe exploration, sparse rewards, instability, poor generalisation.
+ENDQ
+
+Q|★★|Jan 2026 SEE Q7b · CSE Jan 2026 Q9b, Q10c · April 2024 Q10c|U4|6M|Explain the Q-learning algorithm. How does it balance exploration and exploitation, and how is the optimal policy obtained from the Q-table?
+DEF|**Q-learning** learns the **action-value function Q(s,a)** directly from experience without a model of the environment. The **optimal policy** is read off the learned table: **π⋆(s) = argmaxₐ Q(s,a)**.
+PT|1|Initialise|Q(s,a) = 0 for all pairs; choose learning rate **α**, discount **γ**, exploration rate **ε**.
+PT|1|Each episode|Reset to start state s. Repeat until terminal: choose a by **ε-greedy**, take it, observe **r** and **s′**.
+PT|1|Update|Q(s,a) ← Q(s,a) + α[r + γ maxₐ′ Q(s′,a′) − Q(s,a)]; then s ← s′. Optionally decay ε.
+SKETCH|Initialise Q-table;Choose a by ε-greedy;Act, observe r and s′;Update Q(s,a);s ← s′, until terminal|0>1,1>2,2>3,3>4,4>1|Loop back from the last box to action selection.
+PT|1|Exploration vs exploitation|With probability **ε** take a random action (explore, discover better actions); otherwise take argmax Q (exploit). Start with high ε and decay it. Example: ε = 0.2 with 4 actions → greedy action probability 0.8 + 0.2/4 = **0.85**, each other **0.05**.
+PT|1|Why off-policy|The target uses the **greedy** max over next actions even though the behaviour policy sometimes explores.
+END|**Optimal policy [1M]:** after enough visits Q converges to Q⋆; in every state pick the action with the highest Q-value.
+TWIST|**FrozenLake example:** 16 states × 4 actions table; reward 1 at goal, 0 otherwise, holes end the episode.
+ENDQ
+
+Q|★★|Jan 2026 SEE Q8c · AD51 Jan 2026 Q10a · Jan 2026 Q8a|U4|5M|What is generalization in reinforcement learning? Explain with an example, and discuss the limitations and scope of RL.
+DEF|**Generalization** in RL is the agent’s ability to act well in **states or tasks it never saw during training**. It is essential because real environments are **huge, continuous and changing**, so a lookup table cannot cover every state.
+PT|2|How it is achieved|**Function approximation** (linear features, neural Q-networks) instead of tables; **representation learning** (CNNs for images); **regularisation**; **diverse exploration**; **transfer / multi-task learning**; **domain randomisation** (vary lighting, textures, layouts in simulation).
+PT|1|Example|A warehouse robot trained on many randomised layouts learns “head for the open aisle near the target” and works in a new warehouse. In Tic-Tac-Toe, rotated/reflected boards share one value.
+TH|Limitation|Impact
+TR|Sample inefficiency|Needs millions of interactions
+TR|Reward design / sparse rewards|Reward hacking or no learning signal
+TR|Exploration–exploitation|Unstable or suboptimal policies
+TR|Unsafe exploration|Dangerous in driving, healthcare, robotics
+TR|Instability, poor generalisation|Fails when the environment changes
+END|**Scope [1M]:** games (chess, Go), robotics, self-driving, finance, healthcare treatment plans, recommendation, traffic and energy control, scheduling, RLHF for LLMs.
+TWIST|**“Why is generalization important for scalability and transfer?”** One table entry per state cannot scale; shared features let learning on one state improve many similar states and transfer to new tasks.
+ENDQ
+
+Q|★|Course slides pp. 56–62 · syllabus topic|U4|5M|Explain policy search. Describe the REINFORCE algorithm with its update rule.
+DEF|**Policy search** improves a parameterised policy **π(a|s; θ)** directly to maximise expected return, instead of learning Q-values first. It suits **continuous actions, stochastic policies and very large state spaces**.
+PT|1|Simple policy search|Run an episode with θ, record return R; try θ′ = θ + noise; keep θ′ if R′ > R. (“Try → evaluate → mutate → keep if better.”)
+PT|1|REINFORCE step 1–2|Sample an episode with the current stochastic policy; compute returns **Gₜ = rₜ + γGₜ₊₁** backwards.
+PT|1|REINFORCE step 3–4|Update **π(sₜ,aₜ) ← π(sₜ,aₜ) + α(Gₜ − b)** with baseline b = mean return; clamp negatives to 0; renormalise each state’s probabilities to sum to 1. (Gradient form: θ ← θ + αGₜ∇log π(aₜ|sₜ).)
+FORMULA|G_t=r_t+\gamma G_{t+1},\qquad b=\frac1T\sum_t G_t,\qquad \pi(s_t,a_t)\leftarrow\pi(s_t,a_t)+\alpha(G_t-b)|Course REINFORCE update
+PT|1|Numerical|Rewards (0, 0, 1), γ = 0.9 → G = (0.81, 0.9, 1.0), b = 0.903. π(s₀) = (L 0.5, R 0.5), took R, α = 0.1 → R = 0.5 + 0.1(0.81 − 0.903) = 0.4907 → normalise: **R ≈ 0.495, L ≈ 0.505**.
+END|**Compare [1M]:** Q-learning learns values then acts greedily; policy search optimises the policy itself and can represent randomised strategies.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q1c · ISE June 2026 Q9b · Feb 2025 Backlog Q8b · July 2023 Q10c|U5|6M|Explain how bagging, AdaBoost and random forests work and how each can improve model performance.
+DEF|**Ensemble learning** combines several base models into one stronger predictor. It helps when base models are **better than random** and make **different errors**.
+SKETCH|Training data;Bootstrap sample 1;Bootstrap sample 2;Bootstrap sample m;Model 1;Model 2;Model m;Majority vote / average|0>1,0>2,0>3,1>4,2>5,3>6,4>7,5>7,6>7|Bagging / random forest: fan out to m models in parallel, fan in to one vote.
+PT|2|Bagging (bootstrap aggregating)|Draw m **bootstrap samples with replacement**; train one model on each **independently (parallel)**; predict by **majority vote** (classification) or **average** (regression). Averaging unstable learners such as deep trees **reduces variance**. About 36.8 % of rows are out-of-bag in each sample.
+PT|2|AdaBoost (adaptive boosting)|Train weak learners **sequentially**. Start with equal sample weights; after each learner compute weighted error ε and weight **α = ½ ln((1−ε)/ε)**; **increase weights of misclassified samples**; final prediction **sign(Σ αₜhₜ(x))**. Focus on hard cases **reduces bias**.
+PT|2|Random forest|Bagging of decision trees **plus random feature selection at every split** (e.g. √p features). Trees become **decorrelated**, so the vote cancels more errors; gives feature importance and OOB error.
+TH|Method|Training|Combination|Main effect
+TR|Bagging|Parallel, bootstrap rows|Equal vote / mean|Variance ↓
+TR|AdaBoost|Sequential, reweighted rows|Weighted vote (α)|Bias ↓
+TR|Random forest|Parallel, bootstrap + random features|Equal vote / mean|Variance ↓↓
+END|**Summary:** bagging and forests stabilise high-variance trees; AdaBoost turns weak learners into a strong one but is sensitive to noisy labels.
+TWIST|**“Stacking”:** base models’ predictions become inputs to a meta-model trained (with cross-validation) to combine them.
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q3a · class notes (4-sample, 2 rounds) · July 2023 Q9c|U5|5M|Ten examples start with weight 0.10 each. A weak learner misclassifies samples 2, 5 and 8. Compute its weighted error, learner weight and the updated sample weights.
+DEF|**AdaBoost** keeps a weight on every training sample. The **weighted error** of a learner is the sum of weights it gets wrong; its **say** in the final vote is **α**; wrongly classified samples are **up-weighted** for the next learner.
+FORMULA|\varepsilon=\sum_{\text{wrong}}w_i,\quad \alpha=\tfrac12\ln\frac{1-\varepsilon}{\varepsilon},\quad w_i'=\frac{w_i\,e^{-\alpha y_i h(x_i)}}{Z}|AdaBoost formulas (labels ±1)
+PT|1|Weighted error|ε = 0.10 + 0.10 + 0.10 = **0.30**.
+PT|1|Learner weight|α = ½ ln(0.70/0.30) = ½ ln(2.333) = **0.4236**.
+PT|1|Raw new weights|Correct: 0.10 × e^−0.4236 = **0.06547** (7 samples). Wrong: 0.10 × e^0.4236 = **0.15275** (3 samples).
+PT|1|Normalise|Z = 7(0.06547) + 3(0.15275) = **0.9165**. Correct → 0.06547/0.9165 = **0.0714**; wrong → 0.15275/0.9165 = **0.1667**.
+END|**Check [1M]:** 7 × 0.0714 + 3 × 0.1667 = 1, and the misclassified samples now hold exactly **half** the weight (0.5).
+TH|Class example (labels +1,+1,−1,−1)|Round 1: h₁ = (+1,+1,+1,−1)|Round 2: h₂ = (+1,−1,−1,−1)
+TR|Error|ε₁ = 0.25 (sample 3)|ε₂ = w₂ = 1/6 (sample 2)
+TR|α|½ ln 3 = 0.549|½ ln 5 = 0.805
+TR|Weights after|(1/6, 1/6, 1/2, 1/6)|(0.1, 0.5, 0.3, 0.1)
+TR|Final score αh₁+αh₂|1.354, −0.255, −0.255, −1.354|prediction (+1, −1, −1, −1): 3 of 4 correct
+TWIST|**Unequal weights (0.4, 0.3, 0.2, 0.1), sample 3 wrong:** ε = 0.2, α = ½ ln 4 = 0.693; correct ×0.5, wrong ×2 → raw (0.2, 0.15, 0.4, 0.05), sum 0.8 → **(0.25, 0.1875, 0.5, 0.0625)**.
+TWIST|**Combine learners:** α = (0.42, 0.69, 0.20) predicting (+1, −1, +1) → score −0.07 → class **−1**.
+TWIST|**ε = 0.5 → α = 0** (useless learner); ε > 0.5 → α < 0 (flip its predictions).
+ENDQ
+
+Q|★★★|Dec 2025 CIE Q2c · Jan 2026 SEE Q9b, Q10a, Q10c · class notes|U5|6M|A random forest gives 60 votes for class A and 40 for class B. Find the prediction and explain the effect of adding trees on bias and variance. Also show weighted and soft voting.
+DEF|**Majority (hard) voting** predicts the class with the most votes: ŷ = mode{C₁(x), …, Cₘ(x)}. **Weighted voting** sums classifier weights per class; **soft voting** averages predicted probabilities.
+FORMULA|\hat y=\arg\max_i \sum_{j=1}^{m} w_j\,\chi\big(C_j(x)=i\big)|Weighted majority vote
+PT|1|60 / 40 vote|Class A gets 60 of 100 votes (> 50 %), so the forest predicts **A** (vote share 0.6).
+PT|2|More trees → bias and variance|Averaging more trees **reduces variance** and makes the prediction more stable, approaching a limit; **bias stays about the same** because it is set by each tree’s depth and features. Gains flatten when trees are correlated; feature randomness keeps them diverse.
+TH|Voting type|Inputs|Result
+TR|Hard, 3 trees|0, 1, 1 (Jan 2026 Q9b)|**1**
+TR|Hard, 5 trees|A, B, A, C, A|**A** (3 votes)
+TR|Weighted|class 1: 0.88 + 0.65, class 0: 0.75|1.53 > 0.75 → **1**
+TR|Soft, 7 trees|P(X) = 0.9, 0.7, 0.6, 0.4, 0.2, 0.8, 0.5|mean 4.1/7 = 0.586 > 0.5 → **X**
+TR|Hard vs soft|P(A) = 0.49, 0.49, 0.95|hard → B (2–1); soft mean 0.643 → A
+FORMULA|\varepsilon_{\text{ens}}=\sum_{k=\lceil n/2\rceil}^{n}\binom nk\varepsilon^k(1-\varepsilon)^{n-k}|Probability the majority is wrong
+PT|2|Why ensembles win|3 independent voters each with error 0.2: ensemble error = 3(0.2²)(0.8) + 0.2³ = **0.104** (< 0.2). With 11 voters at ε = 0.25 it is **0.034**. Requires ε < 0.5 and independent errors.
+END|**Bagging and repeats:** a sample can appear several times in one bootstrap, in many bootstraps or in none; P(left out) = (1 − 1/n)ⁿ ≈ 0.368.
+ENDQ
+
+Q|★★★|Sept 2025 Q1b · Backlog 2025 Q1c · Aug 2024 Q1b · July 2024 Q2c · Feb 2024 SEE Q7a · ISE June 2026 Q1b|U5|6M|In a medical model for diabetes, 50,000 patients were examined: TP = 8000, FP = 5000, TN = 35,000, FN = 2000. Draw the confusion matrix and calculate accuracy, sensitivity, specificity, error rate, precision, recall and F-measure.
+DEF|A **confusion matrix** cross-tabulates **actual** classes (rows) against **predicted** classes (columns). Positive = diabetic. **FP** = false alarm (Type I); **FN** = missed patient (Type II).
+TH|Actual ↓ / Predicted →|Diabetic (+)|Not diabetic (−)|Total
+TR|Diabetic (+)|TP = 8000|FN = 2000|10,000
+TR|Not diabetic (−)|FP = 5000|TN = 35,000|40,000
+TR|Total|13,000|37,000|50,000
+TH|Metric|Formula|Value
+TR|Accuracy|(TP+TN)/N = 43,000/50,000|**0.86**
+TR|Error rate|(FP+FN)/N = 7000/50,000|**0.14**
+TR|Sensitivity = Recall = TPR|TP/(TP+FN) = 8000/10,000|**0.80**
+TR|Specificity = TNR|TN/(TN+FP) = 35,000/40,000|**0.875**
+TR|Precision|TP/(TP+FP) = 8000/13,000|**0.615**
+TR|F-measure|2PR/(P+R) = 2(0.615)(0.8)/1.415|**0.696**
+TR|FPR|FP/(FP+TN) = 1 − specificity|0.125
+PT|1|Balanced or imbalanced?|10,000 positive vs 40,000 negative (20 % vs 80 %): **imbalanced**, so accuracy alone is misleading.
+PT|1|High precision or high recall?|Recall 0.80 > precision 0.615 → a **high-recall** model: it catches most patients but raises many false alarms, which suits screening.
+END|**Memory trick:** recall reads **across the actual row**; precision reads **down the predicted column**; F1 ignores TN.
+TWIST|**Spam/MRI version (TP 800, FP 500, TN 3500, FN 200):** same ratios → accuracy 0.86, recall 0.80, specificity 0.875, precision 0.615, F1 0.696.
+TWIST|**Spam 1500 (TP 270, FN 30, FP 100, TN 1100):** accuracy 0.913, precision 0.730, recall 0.90, F1 0.806, specificity 0.917.
+TWIST|**Flu 10,000 (TP 620, FN 380, FP 180, TN 8820):** accuracy 0.944, precision 0.775, recall 0.62, F1 0.689.
+TWIST|**Cat images (TP 90, FN 10, FP 60, TN 940):** accuracy 0.936, precision 0.60, recall 0.90, F1 0.72, specificity 0.94.
+TWIST|**Reconstruct from rates:** 200 samples, 40 positive, recall 0.75, precision 0.6 → TP 30, FN 10, FP 20, TN 140.
+ENDQ
+
+Q|★★|Jan 2026 SEE Q9a, Q9c · ISE June 2026 Q10a · Sept 2025 Q10b · Backlog 2025 Q9c|U5|6M|Differentiate bagging and boosting. Explain gradient boosting with a numerical step.
+DEF|**Bagging** builds models **independently in parallel** on bootstrap samples and averages them (variance ↓). **Boosting** builds models **sequentially**, each one correcting the errors of the ensemble so far (bias ↓).
+TH|Aspect|Bagging|Boosting
+TR|Training order|Parallel, independent|Sequential, dependent
+TR|Data per model|Bootstrap sample (with replacement)|Reweighted samples (AdaBoost) or residuals (gradient)
+TR|Combination|Equal vote / average|Weighted vote / additive sum
+TR|Mainly reduces|Variance|Bias (and variance)
+TR|Overfitting / noise|Robust|Can overfit noisy labels
+TR|Examples|Bagged trees, random forest|AdaBoost, gradient boosting, XGBoost
+FORMULA|F_0=\bar y,\qquad r_i=y_i-F_{m-1}(x_i),\qquad F_m(x)=F_{m-1}(x)+\eta\,h_m(x)|Gradient boosting with squared loss
+PT|2|Gradient boosting steps|Start with **F₀ = mean(y)**; compute **pseudo-residuals** (negative gradient of the loss, = y − F for squared loss); fit a small tree **hₘ** to them; add **η·hₘ**; repeat M times with early stopping.
+TH|y|F₀|y − F₀|tree h|F₁ = F₀ + 0.5h|new residual
+TR|2|5|−3|−2|4|−2
+TR|4|5|−1|−2|4|0
+TR|9|5|4|4|7|2
+END|**Effect [1M]:** SSE drops from 26 to **8** in one step. Small learning rate η = more trees but better generalisation.
+TWIST|**AdaBoost vs gradient boosting:** sample reweighting with exponential loss vs fitting gradients of any differentiable loss; GB is more flexible and robust to outliers with a suitable loss.
+ENDQ
+
+Q|★★|Feb 2025 Backlog Q4b · Nov 2024 CIE Q3c|U5|6M|Actual house prices are 250k, 300k, 400k, 500k, 600k and predictions 260k, 310k, 390k, 490k, 610k. Calculate MAE, MSE, RMSE and R², and comment on the model.
+DEF|Regression metrics measure how far predictions are from actual values using residuals **eᵢ = yᵢ − ŷᵢ**.
+FORMULA|\text{MAE}=\frac1n\sum\lvert e_i\rvert,\quad \text{MSE}=\frac1n\sum e_i^2,\quad \text{RMSE}=\sqrt{\text{MSE}},\quad R^2=1-\frac{\sum e_i^2}{\sum(y_i-\bar y)^2}|Regression metrics
+TH|House|y|ŷ|e = y − ŷ|e²|(y − ȳ)²
+TR|1|250,000|260,000|−10,000|1×10⁸|2.56×10¹⁰
+TR|2|300,000|310,000|−10,000|1×10⁸|1.21×10¹⁰
+TR|3|400,000|390,000|10,000|1×10⁸|1×10⁸
+TR|4|500,000|490,000|10,000|1×10⁸|8.1×10⁹
+TR|5|600,000|610,000|−10,000|1×10⁸|3.61×10¹⁰
+PT|1|MAE|Σ|e| / 5 = 50,000/5 = **10,000**.
+PT|1|MSE|5×10⁸ / 5 = **1×10⁸**.
+PT|1|RMSE|√(1×10⁸) = **10,000**.
+PT|1|R²|ȳ = 410,000; SST = 8.2×10¹⁰; R² = 1 − 5×10⁸/8.2×10¹⁰ = **0.9939**.
+END|**Comment [2M]:** typical error ≈ ₹10,000 (≈ 2.7 % MAPE) and the model explains **99.4 %** of the variance, so it is an excellent fit. MAE = RMSE here because every error has the same size; RMSE grows faster when a few errors are large.
+TWIST|**Small set y = (2, 4, 8), ŷ = (3, 5, 6):** MAE 1.333, MSE 2, RMSE 1.414, R² 0.679, MAPE 33.3 %.
+TWIST|**MAPE / sMAPE / quantile loss:** percentage errors (avoid y ≈ 0); quantile τ = 0.8 with y = 10, ŷ = 8 → loss 1.6.
+ENDQ
+
+Q|★★|Feb 2024 SEE Q8b · Nov 2024 CIE Q2b · Feb 2024 CI52 Q4a · class notes (3-class)|U5|6M|Explain the ROC curve and AUC with an example. How are precision and recall computed for a multiclass confusion matrix?
+DEF|A classifier that outputs a **score** gives a different confusion matrix at every **threshold**. The **ROC curve** plots **TPR (recall)** against **FPR** over all thresholds; **AUC** is the area under it (1 = perfect, 0.5 = random). The **PR curve** plots precision vs recall and is preferred for rare positives.
+TH|Threshold|TP|FP|(FPR, TPR)
+TR|above 0.9|0|0|(0, 0)
+TR|0.9 (+)|1|0|(0, 0.5)
+TR|0.8 (−)|1|1|(0.5, 0.5)
+TR|0.7 (+)|2|1|(0.5, 1)
+TR|0.4 (−)|2|2|(1, 1)
+FIG|curve|x=0,0,0.5,0.5,1;y=0,0.5,0.5,1,1;xlab=False-positive rate (FPR);ylab=True-positive rate (TPR);diag=1;area=1;ylim=0,1;title=ROC for scores 0.9+, 0.8−, 0.7+, 0.4−|Shaded area = AUC = 0.5×0.5 + 0.5×1 = 0.75
+PT|1|AUC meaning|AUC = probability that a random positive is scored above a random negative: here **3 of 4** pairs are ordered correctly → **0.75**.
+TH|Actual ↓ / Pred →|A|B|C
+TR|A|40|5|5
+TR|B|10|30|10
+TR|C|5|10|35
+TH|Class (one-vs-rest)|TP|FP|FN|Precision|Recall|F1
+TR|A|40|15|10|0.727|0.80|0.762
+TR|B|30|15|20|0.667|0.60|0.632
+TR|C|35|15|15|0.70|0.70|0.70
+PT|2|Averages|**Macro** (simple mean): P 0.698, R 0.70, F1 0.698 — treats classes equally. **Weighted** by support (50 each here) gives the same. **Micro** pools counts: 105/150 = **0.70** = accuracy.
+END|**Trade-off [1M]:** lowering the threshold raises recall and FPR together; choose it from the cost of false alarms vs misses.
+ENDQ
+
+Q|★★|ISE June 2026 Q10c · Feb 2024 Q2a · April 2025 Q7c · Jan 2026 CI53 Q10b|U5|6M|Explain hyperparameter tuning with cross-validation, and how L1 and L2 regularization tackle overfitting.
+DEF|**Parameters** (weights) are learned from data; **hyperparameters** (K, tree depth, learning rate, λ, number of trees) are set before training and chosen by **validation**. **Overfitting** = low training error but high validation error.
+SKETCH|Split train / test;k-fold CV on train;Pick best hyperparameters;Refit on all train;Evaluate once on test|0>1,1>2,2>3,3>4|Keep the test set locked until the last box.
+PT|1|k-fold cross-validation|Split training data into k folds; train on k−1, validate on 1, rotate; **average the k scores**. Stratify for classification, use time-ordered splits for time series, fit preprocessing **inside each fold** (no leakage).
+PT|1|Grid vs random search|Grid tries every combination (3 depths × 4 rates × 5 folds = **60 fits** + 1 refit). Random search samples combinations under a budget.
+PT|1|Example|Model A folds 0.80, 0.84, 0.82 → mean **0.820**; model B 0.85, 0.82, 0.86 → mean **0.843** → choose B, then test once.
+FORMULA|J_{L1}=L(\theta)+\lambda\sum_j\lvert\theta_j\rvert\qquad J_{L2}=L(\theta)+\lambda\sum_j\theta_j^2|L1 (Lasso) and L2 (Ridge) cost
+TH|Aspect|L1 (Lasso)|L2 (Ridge)
+TR|Penalty|λ·Σ abs(θ)|λ·Σ θ²
+TR|Effect|Some weights become **exactly 0**|All weights **shrink**, none zero
+TR|Use|Feature selection, sparse models|Correlated features, keep all
+TR|Example (loss 8, w = (3, −4), λ = 0.2)|8 + 0.2 × 7 = **9.4**|8 + 0.2 × 25 = **13**
+END|**λ trade-off [1M]:** larger λ → simpler model, less variance; too large → underfitting. Tune λ by cross-validation. Trees use depth / min-leaf limits; boosting uses learning rate and early stopping.
+TWIST|**Nested CV:** inner folds tune, outer folds estimate the performance of the whole tuning procedure.
+ENDQ
