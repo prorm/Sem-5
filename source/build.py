@@ -9,6 +9,7 @@ Usage:  python source/build.py            (web + print HTML + PDFs)
         python source/build.py --no-pdf   (skip Playwright)
 """
 import os, sys, time
+from base64 import b64encode
 from pathlib import Path
 from studyos import *
 import studyos
@@ -48,8 +49,11 @@ def build():
     subjects = ''.join(subject_section(code, sps[code]) for code in codes)
     options = ''.join(f'<option value="{code}">{code} · {esc(courses[code][0])}</option>' for code in codes)
     total = sum(len(sp['topics']) for sp in sps.values())
-    fields = {'CSS': css + '\n' + read('screen.css'), 'JS': read('guide.js') + '\n' + read('crystal.js'),
-              'COURSES': str(len(codes)), 'FLASHCARDS': str(sum(sp['cards'] for sp in sps.values())),
+    display = b64encode((work / 'archivo.woff2').read_bytes()).decode()
+    screen = read('screen.css').replace('ARCHIVO_DATA', display)
+    scripts = '\n'.join(read(name) for name in ('guide.js', 'crystal.js', 'motion.js'))
+    fields = {'CSS': css + '\n' + screen, 'JS': scripts,
+              'CODES': ' · '.join(codes), 'COURSES': str(len(codes)), 'FLASHCARDS': str(sum(sp['cards'] for sp in sps.values())),
               'CARDS': cards, 'SUBJECTS': subjects, 'INTEL': intel_html(),
               'OPTIONS': options, 'TOPIC-COUNT': str(total),
               'PDFMAP': json.dumps({c: f'pdfs/{n}' for c, n in PDF_NAMES.items()})}

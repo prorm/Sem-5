@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Semester 5 CIE II Study OS — Units 3–5 for seven subjects with past questions, worked answers, flashcards, timed mocks and downloadable PDFs.">
-<meta name="theme-color" content="#0a0a14">
+<meta name="theme-color" content="#eeeaff">
 <title>CIE II Study OS · Semester 5</title>
 <script>
-document.documentElement.dataset.theme='dark';
-try { if ((localStorage.getItem('cie2-theme')||'').replaceAll('"','')==='light') delete document.documentElement.dataset.theme; } catch {}
+try { if ((localStorage.getItem('cie2-theme')||'').replaceAll('"','')==='dark') document.documentElement.dataset.theme='dark'; } catch {}
 </script>
 <style>@@CSS@@</style>
 <script src="pdfs/manifest.js"></script>
@@ -27,10 +26,14 @@ try { if ((localStorage.getItem('cie2-theme')||'').replaceAll('"','')==='light')
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.5 5.5"/></symbol>
 </defs></svg>
 <a class="skip" href="#main">Skip to content</a>
+<div class="ticker" aria-hidden="true"><div>
+<span>Ramaiah Institute of Technology</span><span>Semester 05</span><span>CIE II</span><span>2024 syllabus</span><span>Units 03 – 05</span>
+</div></div>
 <header class="top" id="top"><div class="top-inner">
 <a class="wordmark" href="#/" aria-label="Study OS home">
-<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#baabff" d="m20 2 19 10-19 10L1 12z"/><path fill="#936eff" d="m1 17 19 10 19-10v6L20 33 1 23z"/><path fill="#6954ea" d="m1 26 19 10 19-10v4L20 40 1 30z"/></svg>
-Study OS</a><span class="term">Semester 5</span>
+<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#bcf951" d="m20 2 19 10-19 10L1 12z"/><path fill="#7942fc" d="m1 17 19 10 19-10v6L20 33 1 23z"/><path fill="#351e74" d="m1 26 19 10 19-10v4L20 40 1 30z"/></svg>
+Study OS</a><a class="term" href="#subjects">Subjects</a><a class="term" href="#insight">Exam insights</a>
+<button type="button" id="mini-clock" title="Pause focus timer" hidden>25:00</button>
 <div class="toolbar js-only" role="group" aria-label="Study tools">
 <button class="control" id="search" aria-label="Search topics" aria-haspopup="dialog"><svg class="ico"><use href="#i-search"/></svg><span>Search topics</span><kbd>Ctrl K</kbd></button>
 <label class="switcher"><select id="subject-switch" aria-label="Switch subject"><option value="">All subjects</option>@@OPTIONS@@</select></label>
@@ -40,27 +43,47 @@ Study OS</a><span class="term">Semester 5</span>
 </div></div></header>
 <main id="main">
 <section class="view home" id="home" data-view="home">
-<header class="hero">
+<div class="sequence"><div class="opening"><header class="hero">
+<div class="code-stream" aria-hidden="true"><div>@@CODES@@</div><div>@@CODES@@</div></div>
 <div class="intro">
-<h1>CIE II <em>Study OS</em></h1>
-<p>Get exam-ready for Units 3–5 with past questions, worked answers, flashcards and timed mocks.</p>
-<div class="counts">
-<span><svg class="ico"><use href="#i-book"/></svg>@@COURSES@@ subjects</span>
-<span><svg class="ico"><use href="#i-layers"/></svg>@@TOPIC-COUNT@@ topics</span>
-<span><svg class="ico"><use href="#i-cards"/></svg>@@FLASHCARDS@@ flashcards</span>
-</div>
+<h1><span class="edition-line">CIE II <span class="stamp">SEM 05</span></span>
+<span class="title-line">Study <em>OS</em></span></h1>
+<p>Prepare for <strong>Units 3–5</strong> with past papers, worked answers, flashcards and timed mocks.</p>
 <div class="hero-actions">
 <a id="start" href="#subjects"><span>Start studying</span><svg class="ico"><use href="#i-arrow"/></svg></a>
 <a id="insights" href="#insight"><svg class="ico"><use href="#i-graph"/></svg>Exam insights</a>
 </div>
 </div>
 <div class="scene">
+<svg class="draft" viewBox="0 0 700 500" fill="none" stroke="currentColor" aria-hidden="true">
+<g transform="translate(350 250)">
+<circle r="210"/><circle r="182" stroke-dasharray="3 6"/>
+<g class="ticks"><circle r="202" stroke-dasharray="1 9.58" stroke-width="8"/><circle r="201" stroke-dasharray="2 50.62" stroke-width="17"/></g>
+<path stroke-dasharray="9 5 2 5" d="M-298 0h596M0-244v488M-178 178 178-178"/>
+<path d="M-195-210h-30v30m450 0v-30h-30M-225 180v30h30m390 0h30v-30"/>
+<g class="arc"><path stroke-width="3" d="M-181-124A220 220 0 0 1 -52-214M177 131a220 220 0 0 1-95 73"/><circle cx="-52" cy="-214" r="5" fill="currentColor"/><circle cx="82" cy="204" r="5" fill="currentColor"/></g>
+</g></svg>
 <canvas id="crystal" aria-hidden="true"></canvas>
 <div class="scene-tools"><span>Drag to rotate</span><button id="motion" aria-label="Pause animation"><svg class="ico" viewBox="0 0 24 24"><path class="pause" d="M8 5v14M16 5v14" stroke-width="3"/><path class="play" d="M6 4l13 8-13 8z" fill="currentColor"/></svg></button></div>
 </div>
 </header>
+<div class="console">
+<div class="focus">
+<div class="focus-label"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 1v3m6 2 2-2m-8 8 3-4"/></svg><span>Focus timer</span></div>
+<div class="digits" role="timer" aria-label="25 minutes"><b>2</b><b>5</b><i>:</i><b>0</b><b>0</b></div>
+<button id="run-clock" aria-label="Start focus timer"><svg viewBox="0 0 24 24" class="ico"><path class="go-icon" d="M7 4v16l13-8Z" fill="currentColor"/><path class="stop-icon" d="M8 5v14M16 5v14" stroke-width="3"/></svg></button>
+<button id="reset-clock" aria-label="Reset focus timer" title="Reset timer"><svg viewBox="0 0 24 24" class="ico"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
+</div>
+<div class="counts">
+<span><b>0@@COURSES@@</b> Subjects</span>
+<span><b>@@TOPIC-COUNT@@</b> Topics</span>
+<span><b>@@FLASHCARDS@@</b> Flashcards</span>
+</div></div></div></div>
 <section class="launchpad" id="subjects" aria-label="Subjects" tabindex="-1">
-<div class="library-bar"><h2>Your subjects</h2>
+<svg class="wiring" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+<path id="trace" pathLength="1" d="M-10 14H410L475 79H725L790 14H1210"/>
+<use href="#trace" y="10"/><use href="#trace" y="20"/><use href="#trace" y="30"/></svg>
+<div class="library-bar"><h2>Your subjects<span>.</span></h2>
 <div class="overall"><span id="total-ready"></span><div class="bar"><i></i></div></div>
 <div class="views" role="group" aria-label="Subject layout">
 <button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg></button>

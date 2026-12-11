@@ -23,7 +23,7 @@ function toast(msg) {
 const themeBtn = $('#theme');
 function syncTheme() {
   const dark = root.dataset.theme === 'dark';
-  $('meta[name="theme-color"]').content = dark ? '#0a0a14' : '#f6f6ff';
+  $('meta[name="theme-color"]').content = dark ? '#0a0a14' : '#eeeaff';
   themeBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
   themeBtn.setAttribute('aria-label', themeBtn.title);
 }
@@ -137,7 +137,7 @@ function route() {
     if (section) return show(section.dataset.code, target.closest('.panel')?.dataset.panel, h);
   }
   if (h === 'subjects' || h === 'insight') {
-    if (current) show(null);
+    if (current || document.body.dataset.subject === undefined) show(null);
     if (h === 'insight') $('.intel-box').open = true;
     const destination = document.getElementById(h);
     destination.scrollIntoView({behavior: reduced ? 'auto' : 'smooth'});
@@ -152,7 +152,14 @@ window.addEventListener('hashchange', () => {
 });
 document.addEventListener('click', e => {
   const link = e.target.closest('a[href^="#"]');
-  if (link && link.hash === location.hash && !link.hasAttribute('download') && !e.ctrlKey && !e.metaKey) {
+  if (!link || link.hasAttribute('download') || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  // Intercept the browser's immediate fragment jump so the scene scrubs
+  // naturally when a library shortcut is used. History still works normally.
+  if (link.hash === '#subjects' || link.hash === '#insight') {
+    e.preventDefault();
+    if (link.hash !== location.hash) history.pushState(null, '', link.hash);
+    route();
+  } else if (link.hash === location.hash) {
     e.preventDefault();
     route();
   }
