@@ -2,6 +2,7 @@
 from build_practice import *
 import build_parts as parts
 from sims import sim_html
+from subject_art import emblem, icon
 import json, re, subprocess
 
 ACCENTS = {'CI51': ('#B45309', '#FFF7ED'), 'CI52': ('#4338CA', '#EEF2FF'), 'CI53': ('#1D4ED8', '#EFF6FF'), 'CI54': ('#0F766E', '#F0FDFA'),
@@ -546,37 +547,36 @@ def subject_section(code, sp):
     animated = sp['acts'] is not None
     tabs = ''.join(f'<button type="button" role="tab" class="tab" data-tab="{k}" aria-selected="false">{esc(v)}</button>' for k, v in TABS)
     panels = ''.join(f'<section class="panel" data-panel="{k}" role="tabpanel" aria-label="{esc(v)}"><h2 class="panel-title">{esc(v)}</h2>{sp["panels"][k]}</section>' for k, v in TABS)
-    badge = '<span class="pill live">ANIMATED 3-ACT EDITION</span>' if animated else '<span class="pill">CLASSIC EDITION · animation coming</span>'
+    badge = '<span class="pill live">Animated lessons</span>' if animated else '<span class="pill">Units 3–5</span>'
     return (f'<section class="subject" id="subject-{code.lower()}" data-code="{code}" data-total="{len(sp["topics"])}" '
             f'data-must=\'{json.dumps(sp["must"])}\' style="--accent:{accent};--wash:{wash};--subject:{accent}" hidden>'
             f'<header class="subject-head"><div class="sh-text"><div class="pill-row"><span class="pill code">{code}</span>{badge}</div>'
             f'<h2>{esc(name)}</h2><p>{esc(desc)}</p></div>'
             f'<div class="readiness"><div class="ring" data-ring="{code}"><svg viewBox="0 0 42 42"><circle class="track" cx="21" cy="21" r="17"/><circle class="fill" cx="21" cy="21" r="17"/></svg><span>0%</span></div>'
             f'<div><strong>Exam readiness</strong><p class="ready-text">0 of {len(sp["topics"])} topics locked</p><div class="bar"><i></i></div></div></div></header>'
-            f'<a class="lm-banner lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}"><span class="bolt">⚡</span><span><strong>Exam in a few hours?</strong> '
-            f'Download the Last-Minute PDF — only the most-asked questions with model answers to learn by heart.</span><span class="go">Download</span></a>'
-            + (f'<a class="lm-banner" href="pdfs/{WORKBOOK_NAMES[code]}" download><span class="bolt">✎</span><span><strong>Numericals workbook.</strong> '
-               'Step recipes, worked examples and past-paper practice with answers for every calculation.</span><span class="go">Download</span></a>' if code in WORKBOOK_NAMES else '')
-            + 
-            f'<aside class="assurance"><strong>Breathe. Everything is here.</strong> Every 2024-syllabus topic for Units 3–5, every past-paper question pattern '
-            f'and a full-marks answer for each topic. Close every other tab. Start with the ★★★ list.</aside>'
+            f'<div class="resources"><a class="lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}" title="Most-asked questions with model answers">'
+            f'{icon("bolt")}Last-minute PDF</a>'
+            + (f'<a href="pdfs/{WORKBOOK_NAMES[code]}" download title="Worked examples and practice questions">'
+               f'{icon("download")}Numericals workbook</a>' if code in WORKBOOK_NAMES else '')
+            + '</div>'
+            '<aside class="assurance">Start with the three-star topics. Mark each one when you can write the answer from memory.</aside>'
             f'<nav class="tabs" role="tablist" aria-label="{code} sections">{tabs}<span class="tab-ink" aria-hidden="true"></span></nav>'
             f'{panels}</section>')
 
 def home_card(code, sp):
     name, desc, *_ = courses[code]
-    accent, wash = ACCENTS[code]
-    animated = sp['acts'] is not None
-    return (f'<article class="subject-card" style="--accent:{accent};--wash:{wash}" data-code="{code}">'
-            f'<div class="sc-top"><span class="code">{code}</span>{"<span class=live-dot>ANIMATED</span>" if animated else ""}</div>'
-            f'<div class="sc-mid"><div class="ring" data-ring="{code}"><svg viewBox="0 0 42 42"><circle class="track" cx="21" cy="21" r="17"/><circle class="fill" cx="21" cy="21" r="17"/></svg><span>0%</span></div>'
-            f'<div><h3>{esc(name)}</h3><p>{esc(desc)}</p></div></div>'
-            f'<p class="sc-must"><span class="must-left" data-must-left="{code}">{len(sp["must"])}</span> ★★★ must-know topics left · {len(sp["topics"])} topics · {sp["cards"]} flashcards</p>'
-            f'<div class="sc-actions"><a class="btn primary" href="#/{code}/plan">Open study guide</a>'
-            f'<a class="btn pdf-link" href="pdfs/{PDF_NAMES[code]}" download data-code="{code}">Full guide PDF</a></div>'
-            f'<a class="btn quick lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}">⚡ Last-minute PDF · most-asked Qs</a>'
-            + (f'<a class="btn quick" href="pdfs/{WORKBOOK_NAMES[code]}" download>✎ Numericals workbook PDF · recipes + practice</a>' if code in WORKBOOK_NAMES else '')
-            + '</article>')
+    workbook = (f'<a href="pdfs/{WORKBOOK_NAMES[code]}" download>{icon("download")}Workbook</a>'
+                if code in WORKBOOK_NAMES else '')
+    return (f'<article class="subject-card" data-code="{code}">'
+            f'<div class="sc-top">{emblem(code)}<span class="code">{code}</span>'
+            f'<div class="ring" data-ring="{code}" title="Topics mastered"><svg viewBox="0 0 42 42"><circle class="track" cx="21" cy="21" r="17"/>'
+            f'<circle class="fill" cx="21" cy="21" r="17"/></svg><span>0%</span></div></div>'
+            f'<div class="sc-mid"><h3><a href="#/{code}/plan" title="{esc(desc)}">{esc(name)}{icon("arrow")}</a></h3>'
+            f'<p>{len(sp["topics"])} topics · {sp["cards"]} flashcards</p></div>'
+            f'<div class="sc-must">{icon("bolt")}<span data-must-left="{code}">{len(sp["must"])}</span> high-priority topics left</div>'
+            f'<div class="sc-actions"><a class="pdf-link" href="pdfs/{PDF_NAMES[code]}" download data-code="{code}">{icon("download")}Full PDF</a>'
+            f'<a class="lm-link" href="pdfs/{LASTMIN_NAMES[code]}" download data-code="{code}">{icon("bolt")}<span>Last-minute<span class="pdf-suffix"> PDF</span></span></a>{workbook}</div></article>')
+
 
 # ------------------------------------------------------------------ print edition (one subject)
 def print_document(code, sp, css):

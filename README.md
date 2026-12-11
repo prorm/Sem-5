@@ -5,10 +5,11 @@ An offline, single-file study app for seven Semester 5 subjects (Units 3–5), p
 Open **`index.html`** (or `Semester5_CIE2_Study_Guide.html`) in any modern browser.
 
 ## What's inside
-- **Home launchpad**: seven subject cards with a live readiness ring, ★★★ topics left, *Open study guide* and *Download PDF*.
+- **Home** lists seven subjects in a grid or compact list. Select a subject to study, download a PDF, or resume your last tab.
+- **Topic search** works offline. Press Ctrl+K or Cmd+K to search by topic, subject or course code. Use the arrow keys and Enter to open a result.
 - **Subject workspace**: tabs for Battle Plan & Hit List · Unit 3 · Unit 4 · Unit 5 · 1-Page Cheat Sheet · Flashcards · Timed Mocks.
 - **90-min Panic Mode**: shows only ★★★ topics, their simulators and master answers.
-- **Dark mode** (Midnight Focus) and the default Quiet-Luxury paper theme.
+- **Appearance** starts in dark mode and remembers your theme. Drag the cube to turn it, or pause it with the nearby button. Reduced motion starts the scene paused and disables transitions.
 - **3-act topics** (currently **CI51 Big Data**): Question Radar (archetypes + real paper wordings) → Zero-to-Hero (vibe, step-through animated SVG simulator, breakdown, examiner trap) → Master Answer (mark-tagged, sketch, code/table, twist adaptor, *Practice blind* toggle, *I can write this cold*).
 - **Flashcards**: 3D flip, Space / ← → / F / L shortcuts, *Still fuzzy* re-queues, *Locked in* persists.
 - **Timed mocks**: 60-min timer, auto-graded MCQs, rubric checklists that score your best two questions out of 30 live.
@@ -34,4 +35,5 @@ Other OS: `pip install -r source/requirements.txt && python -m playwright instal
 - `source/<CODE>.acts` — 3-act layer: stars, archetypes, PYQs, simulator, trap, master answers, twists, flashcards, hit-list bonus, PYQ bank. Only `CI51.acts` exists so far; add one per subject to upgrade it.
 - `source/sims.py` — simulator definitions (nodes, edges, steps). Python renders the static SVG, `guide.js` animates it.
 - `source/layout.html`, `source/guide.css` + `guide.css.more` + `app.css`, `source/guide.js` — shell, styles, behaviour.
+- `source/screen.css`, `source/subject_art.py` and `source/crystal.js` supply the interactive styling, course emblems and home animation.
 - `source/build.py` → `studyos.py` → `build_parts.py` / `build_practice.py` — the build.

@@ -48,7 +48,9 @@ def build():
     subjects = ''.join(subject_section(code, sps[code]) for code in codes)
     options = ''.join(f'<option value="{code}">{code} · {esc(courses[code][0])}</option>' for code in codes)
     total = sum(len(sp['topics']) for sp in sps.values())
-    fields = {'CSS': css, 'JS': read('guide.js'), 'CARDS': cards, 'SUBJECTS': subjects, 'INTEL': intel_html(),
+    fields = {'CSS': css + '\n' + read('screen.css'), 'JS': read('guide.js') + '\n' + read('crystal.js'),
+              'COURSES': str(len(codes)), 'FLASHCARDS': str(sum(sp['cards'] for sp in sps.values())),
+              'CARDS': cards, 'SUBJECTS': subjects, 'INTEL': intel_html(),
               'OPTIONS': options, 'TOPIC-COUNT': str(total),
               'PDFMAP': json.dumps({c: f'pdfs/{n}' for c, n in PDF_NAMES.items()})}
     html = re.sub(r'@@([A-Z-]+)@@', lambda m: fields[m[1]], read('layout.html'))

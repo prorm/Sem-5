@@ -9,7 +9,9 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = motionPreference.matches;
+motionPreference.addEventListener('change', e => { reduced = e.matches; });
 const toastEl = $('#toast');
 let toastTimer;
 function toast(msg) {
@@ -19,11 +21,22 @@ function toast(msg) {
 
 /* ------------------------------------------------------------ theme + panic */
 const themeBtn = $('#theme');
+function syncTheme() {
+  const dark = root.dataset.theme === 'dark';
+  $('meta[name="theme-color"]').content = dark ? '#0a0a14' : '#f6f6ff';
+  themeBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  themeBtn.setAttribute('aria-label', themeBtn.title);
+}
+syncTheme();
 themeBtn.addEventListener('click', () => {
-  const dark = root.dataset.theme !== 'dark';
-  if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
-  store.set('cie2-theme', dark ? 'dark' : 'light');
-  $('meta[name="theme-color"]').content = dark ? '#0F1115' : '#FAF8F5';
+  const change = () => {
+    if (root.dataset.theme === 'dark') delete root.dataset.theme;
+    else root.dataset.theme = 'dark';
+    store.set('cie2-theme', root.dataset.theme || 'light');
+    syncTheme();
+  };
+  if (reduced || !document.startViewTransition) return change();
+  document.startViewTransition(change);
 });
 const panicBtn = $('#panic');
 function setPanic(on) {
@@ -50,12 +63,17 @@ function pdfAvailable(code) {
   return Array.isArray(window.PDF_MANIFEST) && window.PDF_MANIFEST.includes(code);
 }
 function activateTab(section, key, focus) {
+  if (!TAB_KEYS.includes(key)) key = 'plan';
   const tabs = $$('.tab', section);
   tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === key)));
   $$('.panel', section).forEach(p => p.classList.toggle('active', p.dataset.panel === key));
   moveInk(section);
   store.set('cie2-tab-' + section.dataset.code, key);
-  if (focus) tabs.find(t => t.dataset.tab === key)?.focus();
+  store.set('cie2-last', section.dataset.code);
+  const selected = tabs.find(t => t.dataset.tab === key);
+  const nav = selected.parentElement;
+  nav.scrollLeft = selected.offsetLeft - (nav.clientWidth - selected.offsetWidth) / 2;
+  if (focus) selected.focus();
 }
 function moveInk(section) {
   const sel = $('.tab[aria-selected="true"]', section);
@@ -81,14 +99,26 @@ function show(code, tab, anchor) {
   } else {
     root.style.removeProperty('--subject');
     topPdf.hidden = true;
+    const last = subjects.find(el => el.dataset.code === store.get('cie2-last'));
+    if (last) {
+      $('#start').href = '#/' + last.dataset.code;
+      $('#start span').textContent = 'Resume ' + last.dataset.code;
+      $('#start').title = $('h2', last).textContent;
+    }
     document.title = 'CIE II Study OS · Semester 5';
   }
   if (anchor) {
     const target = document.getElementById(anchor);
     if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
   } else {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    const resume = section && !tab && $('.tab[aria-selected=true]', section).dataset.tab !== 'plan';
+    window.scrollTo({ top: resume ? panelTop(section) : 0, behavior: 'auto' });
   }
+}
+function panelTop(section) {
+  // Measure the active panel; unlike the sticky tabs, it stays in document flow.
+  return $('.panel.active',section).getBoundingClientRect().top + window.scrollY -
+    $('.tabs',section).offsetHeight - $('#top').offsetHeight;
 }
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -106,17 +136,37 @@ function route() {
     const section = target?.closest('.subject');
     if (section) return show(section.dataset.code, target.closest('.panel')?.dataset.panel, h);
   }
+  if (h === 'subjects' || h === 'insight') {
+    if (current) show(null);
+    if (h === 'insight') $('.intel-box').open = true;
+    const destination = document.getElementById(h);
+    destination.scrollIntoView({behavior: reduced ? 'auto' : 'smooth'});
+    return;
+  }
   show(null);
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => {
+  const crossPage = current ? location.hash === '#/' : /^#\/[A-Z0-9]+/.test(location.hash);
+  if (!crossPage || reduced || !document.startViewTransition) return route();
+  document.startViewTransition(route);
+});
+document.addEventListener('click', e => {
+  const link = e.target.closest('a[href^="#"]');
+  if (link && link.hash === location.hash && !link.hasAttribute('download') && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    route();
+  }
+});
 switcher.addEventListener('change', () => { location.hash = switcher.value ? `#/${switcher.value}/plan` : '#/'; });
 subjects.forEach(section => {
   const code = section.dataset.code;
   $$('.tab', section).forEach((tab, i, all) => {
-    tab.addEventListener('click', () => { history.replaceState(null, '', `#/${code}/${tab.dataset.tab}`); activateTab(section, tab.dataset.tab); window.scrollTo({ top: section.offsetTop - 70, behavior: reduced ? 'auto' : 'smooth' }); });
+    tab.addEventListener('click', () => { history.replaceState(null, '', `#/${code}/${tab.dataset.tab}`); activateTab(section, tab.dataset.tab); window.scrollTo({ top: panelTop(section), behavior: reduced ? 'auto' : 'smooth' }); });
     tab.addEventListener('keydown', e => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       const next = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
+      e.preventDefault();
+      history.replaceState(null, '', '#/' + code + '/' + next.dataset.tab);
       activateTab(section, next.dataset.tab, true);
     });
   });
@@ -126,6 +176,10 @@ window.addEventListener('resize', () => { if (current) moveInk($(`#subject-${cur
 /* ------------------------------------------------------------ mastery + readiness */
 let mastered = new Set(store.get('cie2-master-v1', []));
 function updateReadiness() {
+  const all = $$('[data-master]');
+  const complete = all.filter(box => mastered.has(box.dataset.master)).length;
+  $('#total-ready').textContent = complete + ' / ' + all.length + ' topics mastered';
+  $('.overall i').style.width = (100 * complete / all.length) + '%';
   $$('[data-ring]').forEach(ring => {
     const code = ring.dataset.ring;
     const section = $(`#subject-${code.toLowerCase()}`);
@@ -145,7 +199,10 @@ function updateReadiness() {
     const must = JSON.parse(section.dataset.must);
     const left = must.filter(t => !mastered.has(`${code}:${t}`)).length;
     const el = $(`[data-must-left="${code}"]`);
-    if (el) el.textContent = left;
+    if (el) {
+      el.textContent = left;
+      el.nextSibling.textContent = left === 1 ? ' high-priority topic left' : ' high-priority topics left';
+    }
   });
 }
 $$('[data-master]').forEach(box => {
@@ -155,6 +212,7 @@ $$('[data-master]').forEach(box => {
     store.set('cie2-master-v1', [...mastered]);
     updateReadiness();
     if (box.checked) {
+      celebrate(box);
       const unit = box.closest('.unit');
       const all = $$('[data-master]', unit);
       if (all.every(b => b.checked)) toast(`${$('.unit-title .pill', unit).textContent} complete. Calm, steady progress ✓`);
@@ -337,6 +395,12 @@ $$('.deck').forEach(deckEl => {
   let locked = new Set(store.get(key, []));
   let order = cards.map((_, k) => k), pos = 0;
   function render() {
+    if (front.childElementCount && !reduced) {
+      card.parentElement.animate([
+        {transform:'translateX(16px) rotate(1deg)',opacity:.45},
+        {transform:'none',opacity:1}
+      ], {duration:420,easing:'cubic-bezier(.2,.85,.2,1)'});
+    }
     const k = order[pos], c = cards[k];
     card.classList.remove('flipped');
     card.classList.toggle('is-locked', locked.has(k));
@@ -356,7 +420,7 @@ $$('.deck').forEach(deckEl => {
       if (pos >= order.length) pos = 0;
       render(); toast('Re-queued: you will see it again in 3 cards.');
     },
-    lock() { locked.add(order[pos]); store.set(key, [...locked]); card.classList.add('is-locked'); setTimeout(act.next, reduced ? 0 : 280); },
+    lock() { celebrate($('[data-deck-act=lock]',deckEl)); locked.add(order[pos]); store.set(key, [...locked]); card.classList.add('is-locked'); setTimeout(act.next, reduced ? 0 : 280); },
     shuffle() { for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; } pos = 0; render(); },
     restart() { order = cards.map((_, k) => k); pos = 0; render(); }
   };
@@ -452,9 +516,120 @@ if (!reduced && 'IntersectionObserver' in window) {
   const io = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
   }), { rootMargin: '0px 0px -8% 0px' });
-  $$('.subject-card, .plan-block, .sheet-block, .act, .sim, .ma-sheet, .classic-topic, .paper').forEach(el => { el.classList.add('reveal'); io.observe(el); });
+  $$('.plan-block, .sheet-block, .act, .sim, .ma-sheet, .classic-topic, .paper').forEach(el => { el.classList.add('reveal'); io.observe(el); });
   window.addEventListener('beforeprint', () => $$('.reveal').forEach(el => el.classList.add('in')));
 }
+
+/* A short burst follows a real mastery action. */
+function celebrate(control) {
+  if (reduced || !control.animate) return;
+  const bounds = control.getBoundingClientRect();
+  for (let i = 0; i < 14; i++) {
+    const dot = document.createElement('i');
+    const color = ['#ac8aff','#59e2ff','#7bffd2','#ff99cf'][i % 4];
+    dot.style.cssText = 'position:fixed;pointer-events:none;z-index:40;width:5px;height:8px;border-radius:2px;background:' + color;
+    dot.style.left = bounds.left + bounds.width / 2 + 'px';
+    dot.style.top = bounds.top + bounds.height / 2 + 'px';
+    document.body.append(dot);
+    const x = 72 * Math.cos(2.4*i), y = -24 - (i%5)*13;
+    const burst = dot.animate([
+      {transform:'scale(.3)'},
+      {transform:`translate(${x*.8}px,${y}px) rotate(120deg)`,offset:.5},
+      {transform:`translate(${x}px,${y+38}px) rotate(240deg)`,opacity:0}
+    ],{duration:580+i*12,easing:'ease-out'});
+    burst.onfinish = () => dot.remove();
+  }
+}
+
+/* Subject layouts share links and progress, including across reloads. */
+const grid = $('.card-grid');
+const views = $$('.views button');
+function layout(list) {
+  grid.classList.toggle('list',list);
+  views.forEach((b,i) => b.setAttribute('aria-pressed',String(i === Number(list))));
+}
+layout(store.get('cie2-list', false));
+views.forEach((button,i) => button.onclick = () => {
+  if (button.getAttribute('aria-pressed') === 'true') return;
+  const items = $$('.subject-card');
+  const before = items.map(card => card.getBoundingClientRect());
+  layout(!!i);
+  store.set('cie2-list',!!i);
+  if (reduced) return;
+  const after = items.map(card => card.getBoundingClientRect());
+  items.forEach((card,n) => {
+    const x = before[n].x - after[n].x, y = before[n].y - after[n].y;
+    card.animate([{transform:`translate(${x}px,${y}px) scale(.94)`,opacity:.35},{transform:'none',opacity:1}],
+      {duration:380,delay:n*25,fill:'backwards',easing:'cubic-bezier(.18,.85,.2,1)'});
+  });
+});
+for (const card of $$('.subject-card')) {
+  card.onpointermove = event => {
+    if (reduced || event.pointerType === 'touch') return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--x', event.clientX - rect.x + 'px');
+    card.style.setProperty('--y', event.clientY - rect.y + 'px');
+  };
+}
+
+/* Local search uses the rendered topics as its index. */
+const finder = $('#finder'), query = $('input',finder), results = $('.results',finder);
+const entries = subjects.flatMap(section => {
+  const code = section.dataset.code, name = $('h2',section).textContent;
+  const topics = $$('.topic[id]',section).map(el => ({
+    title: $('h4',el).textContent, caption: code + ' · Unit ' + el.closest('.panel').dataset.panel.slice(1),
+    href:'#' + el.id, priority: el.dataset.stars === '3'
+  }));
+  return [{title:name,caption:code,href:'#/'+code+'/plan',subject:true}, ...topics];
+});
+function search() {
+  const words = query.value.trim().toLowerCase().split(/\s+/);
+  results.replaceChildren();
+  for (const item of entries) {
+    if (!words[0] && !item.subject) continue;
+    if (document.body.classList.contains('panic') && !item.priority && !item.subject) continue;
+    const haystack = (item.caption + ' ' + item.title).toLowerCase();
+    if (!words.every(word => haystack.includes(word))) continue;
+    const link = document.createElement('a'), info = document.createElement('small');
+    info.textContent = item.caption;
+    link.append(info, item.title);
+    link.href = item.href;
+    link.onclick = () => finder.close();
+    results.append(link);
+  }
+  if (!results.children.length) {
+    const p = document.createElement('p');
+    p.textContent = document.body.classList.contains('panic') ?
+      'No matches in Panic Mode. Turn it off to search all topics.' : 'No matches. Try a subject code or another topic.';
+    results.append(p);
+  }
+  results.scrollTop = 0;
+}
+$('#search').onclick = () => {
+  query.value = '';
+  search();
+  finder.showModal();
+  query.focus();
+};
+$('.query button').onclick = () => finder.close();
+finder.onclick = e => { if (e.target === finder) finder.close(); };
+query.oninput = search;
+finder.onkeydown = e => {
+  const links = $$('a',results);
+  if (!links.length) return;
+  if (e.key === 'Enter' && e.target === query) { e.preventDefault(); links[0].click(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const next = links.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+    (links[next] || query).focus();
+  }
+};
+document.addEventListener('keydown',e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (finder.open) finder.close(); else $('#search').click();
+  }
+});
 
 route();
 })();

@@ -3,41 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Semester 5 CIE II Study OS — Units 3–5 for seven subjects: question radar, animated explanations, full-marks master answers, flashcards, timed mocks and one-click PDFs.">
-<meta name="theme-color" content="#FAF8F5">
+<meta name="description" content="Semester 5 CIE II Study OS — Units 3–5 for seven subjects with past questions, worked answers, flashcards, timed mocks and downloadable PDFs.">
+<meta name="theme-color" content="#0a0a14">
 <title>CIE II Study OS · Semester 5</title>
-<script>try{var t=localStorage.getItem('cie2-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script>
+document.documentElement.dataset.theme='dark';
+try { if ((localStorage.getItem('cie2-theme')||'').replaceAll('"','')==='light') delete document.documentElement.dataset.theme; } catch {}
+</script>
 <style>@@CSS@@</style>
 <script src="pdfs/manifest.js"></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-3 0-7 0-10 2v15"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-cards" viewBox="0 0 24 24"><rect x="8" y="6" width="14" height="16" rx="2"/><path d="M5 18 2 5q-.3-2 2-2l11-2M12 11h6m-6 4h4"/></symbol>
+<symbol id="i-graph" viewBox="0 0 24 24"><path d="M4 20v-7m8 7V4m8 16V9" stroke-width="3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.5 5.5"/></symbol>
+</defs></svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top" id="top"><div class="top-inner">
-<a class="wordmark" href="#/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h6.5c1.2 0 2.5 1 2.5 2.5 0-1.5 1.3-2.5 2.5-2.5H21v13h-6.5c-1.5 0-2.5.7-2.5 1.5 0-.8-1-1.5-2.5-1.5H3zM12 8v11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>CIE II <em>Study OS</em></span></a>
+<a class="wordmark" href="#/" aria-label="Study OS home">
+<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#baabff" d="m20 2 19 10-19 10L1 12z"/><path fill="#936eff" d="m1 17 19 10 19-10v6L20 33 1 23z"/><path fill="#6954ea" d="m1 26 19 10 19-10v4L20 40 1 30z"/></svg>
+Study OS</a><span class="term">Semester 5</span>
 <div class="toolbar js-only" role="group" aria-label="Study tools">
-<label class="switcher"><span class="sr">Subject</span><select id="subject-switch" aria-label="Switch subject"><option value="">All subjects</option>@@OPTIONS@@</select></label>
-<button class="control toggle" id="panic" type="button" aria-pressed="false" title="Show only ★★★ topics, their simulators and master answers">90-min Panic Mode</button>
-<button class="control icon" id="theme" type="button" aria-label="Toggle dark mode" title="Midnight focus mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
-<a class="control primary pdf-link" id="top-pdf" href="#" download hidden>Download PDF</a>
+<button class="control" id="search" aria-label="Search topics" aria-haspopup="dialog"><svg class="ico"><use href="#i-search"/></svg><span>Search topics</span><kbd>Ctrl K</kbd></button>
+<label class="switcher"><select id="subject-switch" aria-label="Switch subject"><option value="">All subjects</option>@@OPTIONS@@</select></label>
+<button class="control toggle" id="panic" aria-pressed="false" title="90-minute revision with only three-star topics"><svg class="ico"><use href="#i-bolt"/></svg><span>Panic Mode</span></button>
+<button class="control" id="theme" aria-label="Toggle dark mode"><svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg><svg class="ico moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a7.5 7.5 0 0 0 11 11z"/></svg></button>
+<a class="control primary pdf-link" id="top-pdf" aria-label="Download PDF" href="#" download hidden><svg class="ico"><use href="#i-download"/></svg><span>PDF</span></a>
 </div></div></header>
 <main id="main">
 <section class="view home" id="home" data-view="home">
 <header class="hero">
-<div class="masthead"><div class="badges"><span class="pill">SEMESTER 5 · SEVEN SUBJECTS</span> <span class="pill verified">2024 SYLLABUS · UNITS 3–5</span></div><span class="edition">RAMAIAH INSTITUTE OF TECHNOLOGY</span></div>
-<div class="hero-grid"><div>
+<div class="intro">
 <h1>CIE II <em>Study OS</em></h1>
-<p class="lede">Open one subject. See exactly what gets asked, understand it with step-through animations, then copy the full-marks answer. That’s the whole loop.</p>
+<p>Get exam-ready for Units 3–5 with past questions, worked answers, flashcards and timed mocks.</p>
+<div class="counts">
+<span><svg class="ico"><use href="#i-book"/></svg>@@COURSES@@ subjects</span>
+<span><svg class="ico"><use href="#i-layers"/></svg>@@TOPIC-COUNT@@ topics</span>
+<span><svg class="ico"><use href="#i-cards"/></svg>@@FLASHCARDS@@ flashcards</span>
 </div>
-<aside class="assurance calm"><h2>You are not behind. Start with one subject.</h2><p><strong>@@TOPIC-COUNT@@ topics</strong> across 21 syllabus units — each with real past-paper questions, a from-zero explanation and an answer template. Tick <em>“I can write this cold”</em> as you go; the rings fill up. Aim for <strong>27/30</strong> on a mock.</p></aside>
+<div class="hero-actions">
+<a id="start" href="#subjects"><span>Start studying</span><svg class="ico"><use href="#i-arrow"/></svg></a>
+<a id="insights" href="#insight"><svg class="ico"><use href="#i-graph"/></svg>Exam insights</a>
 </div>
-<ol class="loop" aria-label="How each topic works"><li><span>ACT 1</span><strong>Question Radar</strong><p>The 2–4 ways examiners test it + real paper wordings.</p></li><li><span>ACT 2</span><strong>Zero-to-Hero</strong><p>A plain-language vibe, an animated simulator and the traps.</p></li><li><span>ACT 3</span><strong>Master Answer</strong><p>Word-for-word, mark-tagged, with a 90-second sketch.</p></li></ol>
+</div>
+<div class="scene">
+<canvas id="crystal" aria-hidden="true"></canvas>
+<div class="scene-tools"><span>Drag to rotate</span><button id="motion" aria-label="Pause animation"><svg class="ico" viewBox="0 0 24 24"><path class="pause" d="M8 5v14M16 5v14" stroke-width="3"/><path class="play" d="M6 4l13 8-13 8z" fill="currentColor"/></svg></button></div>
+</div>
 </header>
-<section class="launchpad" aria-label="Subjects"><h2>Pick your subject</h2><div class="card-grid">@@CARDS@@</div></section>
-<section class="intel">@@INTEL@@</section>
-<footer class="source-foot">Everything — fonts, KaTeX math, diagrams and code — is bundled in this one file and works offline. Progress is saved in this browser only.</footer>
+<section class="launchpad" id="subjects" aria-label="Subjects" tabindex="-1">
+<div class="library-bar"><h2>Your subjects</h2>
+<div class="overall"><span id="total-ready"></span><div class="bar"><i></i></div></div>
+<div class="views" role="group" aria-label="Subject layout">
+<button aria-label="Grid view" title="Grid view" aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg></button>
+<button aria-label="List view" title="List view" aria-pressed="false"><svg class="ico"><use href="#i-list"/></svg></button>
+</div></div>
+<div class="card-grid">@@CARDS@@</div></section>
+<section class="intel" id="insight">@@INTEL@@</section>
+<footer class="source-foot">Ramaiah Institute of Technology · 2024 syllabus · Semester 5<br>Study offline. Your progress is saved in this browser.</footer>
 </section>
 @@SUBJECTS@@
 </main>
+<dialog id="finder" aria-label="Search topics">
+<div class="query"><svg class="ico"><use href="#i-search"/></svg><input type="search" aria-label="Search subjects and topics" placeholder="Search subjects and topics" autocomplete="off" autofocus><button aria-label="Close search">Esc</button></div>
+<div class="results"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>window.PDF_FILES=@@PDFMAP@@;</script>
 <script>@@JS@@</script>
